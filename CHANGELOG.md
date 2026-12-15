@@ -7,6 +7,8 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Changed
 
+- **Release:** releases are built with dist: one archive `nifelheim-cli-aarch64-apple-darwin.tar.gz` with the binary, `nifelheim-cli-installer.sh`, an SBOM (`nifelheim-cli.cdx.xml`), `sha256.sum` instead of `SHA256SUMS`, and a signed build provenance for every file. The archive no longer has a `share/nifelheim/worker` directory; the worker is embedded in the binary.
+
 - **Models:** on macOS the memory check counts what the system hands back on demand: the largest of the `sysinfo` reading, `vm_stat` (free, inactive, speculative, purgeable) and the kernel's available share (`kern.memorystatus_level`). Before, a full file cache (for example right after verifying a large model) made a model look blocked although enough memory was free.
 
 - **Audiobook:** the export levels every role with one gain over the whole book (a single narrator reading is one group) (at most ±18 dB) and keeps samples below the true-peak ceiling with a look-ahead limiter, so roles that a model delivers at different levels sound equally loud without losing their dynamics. `export-report.json` lists the groups under `role_levels`. Exports are therefore not bit-identical with earlier ones (ensembles change audibly, single narrator readings only by the limiter and rounding).
@@ -26,6 +28,8 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Added
 
+- **Install:** a shell installer for macOS on Apple Silicon (`curl … nifelheim-cli-installer.sh | sh`) puts `nifelheim` into `~/.local/bin`; Rust is only needed to build from source.
+- **CLI:** a release binary carries the model worker and, when no worker is set or installed next to it, writes it to `<data dir>/worker` with a marker file; a newer binary replaces those files and keeps `.venv`, a worker directory without the marker is never touched.
 - **Video:** after a plain-text import `video dub` lays the windows out again by the measured length of the rendered speech instead of by character count: what is left over is shared equally between the sentences, an overlength is spread over all of them instead of landing on one. A reused project keeps its times. The output reports `timing.method` `measured_takes`; the core function is `VideoProject::fit_to_takes`.
 - **Video:** `video dub --tempo <PERMILLE>` sets one speaking tempo on every segment (inside the project's limits, 900 to 1150 by default) after the speech is rendered, so a voice that speaks slowly fits the video without retiming each segment by hand. A tempo outside the limits is refused before any speech.
 - **Audiobook:** sound per voice and per role at assembly: high-pass, bass shelf, cut against a boxy sound, treble shelf and tempo without pitch change, all as bounded numbers (`nifelheim voices sound <id>`, `nifelheim cast sound <single|role:id>`). The casting overrides the voice profile value by value; stored takes and their hashes stay unchanged. Tempo needs FFmpeg.

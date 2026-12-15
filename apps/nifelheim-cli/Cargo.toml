@@ -12,6 +12,12 @@ keywords.workspace = true
 categories.workspace = true
 description = "Command-line interface of nifelheim: speech, audiobook, audio drama and video dubbing"
 
+# The workspace sets publish = false (no crates.io); the binary is still released by dist.
+[package.metadata.dist]
+dist = true
+# Apache-2.0: the NOTICE travels with the binary.
+include = ["../../NOTICE"]
+
 [lints]
 workspace = true
 

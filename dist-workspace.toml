@@ -1,0 +1,16 @@
+[workspace]
+members = ["cargo:."]
+
+[dist]
+cargo-dist-version = "0.34.0"
+ci = "github"
+# The models run on MLX, so only macOS on Apple Silicon is supported; nothing else is tested.
+installers = ["shell"]
+unix-archive = ".tar.gz"
+targets = ["aarch64-apple-darwin"]
+install-path = ["$XDG_BIN_HOME/", "~/.local/bin"]
+install-updater = false
+github-attestations = true
+github-attestations-phase = "host"
+cargo-auditable = true
+cargo-cyclonedx = true

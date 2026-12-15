@@ -11,6 +11,7 @@ mod convert_cmd;
 mod ctx;
 mod dialog_cmd;
 mod doctor_cmd;
+mod embedded_worker;
 mod engine;
 mod error;
 mod figuren_cmd;
