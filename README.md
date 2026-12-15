@@ -1,5 +1,7 @@
 # nifelheim-core
 
+Project page and documentation: **https://casoon.github.io/nifelheim-core/**
+
 Nifelheim Core is a complete, standalone, local production engine for speech, audiobooks, audio drama and video dubbing. It is driven by a command line (`nifelheim`), a local REST gateway and a local MCP server, all thin adapters over the same core and the same project and job ids. Models run in isolated worker processes. After the models are installed it works offline and sends no telemetry.
 
 It targets macOS on Apple Silicon (MLX models). The core, the directing format and the worker protocol are separate from the model runtime, so other backends can be added (see [docs/worker-protocol.md](docs/worker-protocol.md)).
