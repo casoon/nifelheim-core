@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<book xmlns="urn:opennarration:onml:1" version="1.0" lang="de-DE">
+  <meta><title>Testbuch</title></meta>
+  <roles>
+    <role id="narrator" name="Erzähler"/>
+  </roles>
+  <body>
+    <chapter id="c01" title="Eins">
+      <say id="s01" role="narrator">Hallo Welt.</say>
+    </chapter>
+  </body>
+</book>
+Streutext

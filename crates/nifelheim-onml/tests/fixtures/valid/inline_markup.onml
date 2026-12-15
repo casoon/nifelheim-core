@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<book xmlns="urn:opennarration:onml:1" version="1.0" lang="de-DE">
+  <meta><title>Testbuch</title></meta>
+  <roles>
+    <role id="narrator" name="Erzähler"/>
+    <role id="dichter" name="Dichter" description="Liest Gedichte"/>
+  </roles>
+  <body>
+    <chapter id="c01" title="Eins">
+      <skip id="t01" type="toc" reason="navigation" src="b0001">Inhalt:   Kapitel Eins</skip>
+      <heading id="h01" speak="false" src="b0002">Zwischenüberschrift</heading>
+      <heading id="h02" speak="true" role="narrator" style="solemn">Kapitel &amp; Verse</heading>
+      <direction id="d01" src="b0003">Der Vorhang hebt sich &lt;langsam&gt;.</direction>
+      <!-- Kommentare gehen beim Schreiben verloren -->
+      <pause ms="0"/>
+      <scene id="sc01">
+        <say id="s01" role="narrator">Er sagte: <em level="strong">Nie</em> wieder, <em level="reduced">vielleicht</em>, <em level="none">doch</em>, <em level="moderate">sicher</em>.</say>
+        <say id="s02" role="narrator">Der Wirkstoff <pronounce as="Ibuprofen">C13H18O2</pronounce> wirkt <pause ms="500"/> schnell.</say>
+        <say id="s03" role="dichter" src="b0004">
+          <verse>
+            Ein Reim auf   Zeit,
+              ein zweiter auf Leid,
+
+            <em level="strong">und</em> der dritte auf Streit.
+          </verse>
+        </say>
+        <say id="s04" role="narrator"><![CDATA[Fünf < sechs & sieben]]> &#x41;&#66;.</say>
+        <pause ms="30000"/>
+      </scene>
+    </chapter>
+  </body>
+</book>

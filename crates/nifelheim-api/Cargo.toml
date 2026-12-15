@@ -1,0 +1,64 @@
+[package]
+name = "nifelheim-api"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Transport-neutral service and local REST gateway over nifelheim-core (ADR 0014)"
+
+[lints]
+workspace = true
+
+[features]
+default = ["rest"]
+# Axum router, token, loopback guard, SSE and the gateway files.
+rest = ["dep:axum", "dep:tokio-stream", "dep:subtle", "dep:getrandom"]
+# JSON schemas of the DTOs for typed MCP tools (ADR 0015).
+schema = ["dep:schemars"]
+
+[dependencies]
+nifelheim-core = { path = "../nifelheim-core" }
+nifelheim-domain = { path = "../nifelheim-domain" }
+nifelheim-engine = { path = "../nifelheim-engine" }
+nifelheim-models = { path = "../nifelheim-models" }
+nifelheim-audio = { path = "../nifelheim-audio" }
+nifelheim-audiobook = { path = "../nifelheim-audiobook" }
+nifelheim-onml = { path = "../nifelheim-onml" }
+nifelheim-quality = { path = "../nifelheim-quality" }
+nifelheim-store = { path = "../nifelheim-store" }
+nifelheim-transcribe = { path = "../nifelheim-transcribe" }
+nifelheim-video = { path = "../nifelheim-video" }
+# Requests, responses and the gateway file.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# SHA-256 of the tokens before the constant-time comparison.
+sha2 = "0.10"
+# Runtime: spawned forwarders (rt), mutexes and channels (sync), blocking file work.
+tokio = { version = "1", features = ["rt", "macros", "sync", "time", "fs", "net"] }
+# Gateway file written atomically.
+tempfile = "3"
+# Structured logging; only IDs, states and technical figures (NFR-08).
+tracing = "0.1"
+# HTTP framework (ADR 0014): router, extractors, SSE; `multipart` (pulls `multer`, MIT) for the
+# OpenAI-compatible audio upload of /v1/audio/transcriptions.
+axum = { version = "0.8.9", optional = true, default-features = false, features = ["http1", "json", "tokio", "query", "multipart"] }
+# Core event bus as an SSE stream.
+tokio-stream = { version = "0.1.19", optional = true, features = ["sync"] }
+# Constant-time token comparison.
+subtle = { version = "2.6.1", optional = true }
+# Operating system randomness for the token.
+getrandom = { version = "0.4.4", optional = true }
+# Tool schemas for MCP (only with the `schema` feature).
+schemars = { version = "1.2.3", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+tower = { version = "0.5.3", features = ["util"] }
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "fs", "net"] }

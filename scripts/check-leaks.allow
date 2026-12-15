@@ -1,0 +1,23 @@
+# Allowlist for scripts/check-leaks.py.  <kind> <path-glob> [<regex that must match the finding>]
+# Every entry needs a reason in the comment above it. An entry hides a finding, so keep it narrow.
+
+# Default data directory of the application (documented behaviour, not a user path).
+path * Application Support/nifelheim$
+# The same, as it was named before the rename to Nifelheim (older commits in the history).
+path * Application Support/ordliva$
+# Test fixture: user info of a URL on a reserved example domain.
+email crates/nifelheim-core/src/settings.rs @host\.example$
+email crates/ordliva-core/src/settings.rs @host\.example$
+# The checker lists the patterns it searches for.
+path scripts/check-leaks.py
+term scripts/check-leaks.py
+# Public author identity of the single export commit (scripts/fresh-export.sh), chosen by the rights holder.
+identity * info@casoon\.de$
+# The public contact address of the rights holder (author of the export commit); named in the export script and the changelog.
+email * info@casoon\.de
+# Fish Audio's own contact address for licence enquiries, quoted from the Fish Audio Community License 1.0 (revenue-limit notice) in MODELS.md.
+email MODELS.md business@fish\.audio$
+# The Typst package, generated from the ONML schema (scripts/gen-typst-package.py); compiled in with include_str!.
+file packages/typst/nifelheim/*.typ
+# The example manuscript: an original short story written for the repository, no private text.
+file examples/short-story/story.typ

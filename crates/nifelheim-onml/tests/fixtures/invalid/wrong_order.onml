@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<book xmlns="urn:opennarration:onml:1" version="1.0" lang="de-DE">
+  <roles><role id="narrator" name="E"/></roles>
+  <meta><title>T</title></meta>
+  <body/>
+</book>

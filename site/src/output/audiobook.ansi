@@ -1,0 +1,17 @@
+[1m$ nifelheim audiobook render --project $P --onml story.onml --engine mock --quality-check[0m
+rendered 12
+reused 0
+[1m$ nifelheim production approve --project $P --onml story.onml --all[0m
+approved 12
+already 0
+[1m$ nifelheim audiobook export --project $P --onml story.onml --name last-ferry[0m
+loudness -18.0 LUFS (target -18.0), true peak -12.1 dBTP, gain +0.1 dB, within target
+wav exports/last-ferry/master.wav 5892524 bytes sha256 6823e947ca102bca3a1dc06b8b044ab71feac58e645f2a6728796242f74e8dd9
+mp3 exports/last-ferry/chapters/01-c1.mp3 308639 bytes sha256 c49ba9fbea6a7cb6f301cbdc8a5d33ef41667aa0048302d12f8978f8bbad0657
+mp3 exports/last-ferry/chapters/02-c2.mp3 411747 bytes sha256 9272e4e5a3119b1e15950972bcffde0849436c831acd29ab5eb3c4efe9a4db95
+m4b exports/last-ferry/book.m4b 479600 bytes sha256 d1b7fce2be25dde4c13693c5f3b96f8442f1846c02e48b45dadfd3c3e75dae4e
+timemap exports/last-ferry/timemap.json 16973 bytes sha256 32a771483a4c6d088e4e34680dc1d3346ae43f0bf8659d4afc44be6425295f72
+ai disclosure on
+[1m$ nifelheim audiobook timemap --project $P --name last-ferry[0m
+timemap 2946240 frames (61380 ms), 2 chapters, 15 items
+timemap consistent with the master

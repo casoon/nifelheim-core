@@ -1,0 +1,7 @@
+[1m$ nifelheim audiobook render … --quality-check[0m
+rendered 12
+[1m$ nifelheim production approve … --all[0m
+approved 12
+[1m$ nifelheim audiobook timemap … --name last-ferry[0m
+timemap 2946240 frames (61380 ms), 2 chapters, 15 items
+timemap consistent with the master

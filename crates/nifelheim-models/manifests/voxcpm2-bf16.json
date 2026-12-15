@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "id": "voxcpm2-bf16",
+  "variant": "base",
+  "quantization": "bf16",
+  "display_name": "VoxCPM2 (BF16)",
+  "source_repo": "mlx-community/VoxCPM2-bf16",
+  "revision": "a7fb80d9056983135a54ca3f71fcc5a637ccddf5",
+  "files": [
+    {
+      "path": "model-00001.safetensors",
+      "size_bytes": 4286190791,
+      "sha256": "676b05649d915e63f2291a0b091bd72250785b2448fe14ec81f3566cf5f47950"
+    },
+    {
+      "path": "model-00002.safetensors",
+      "size_bytes": 669068875,
+      "sha256": "adddb9b85026763751beb20ba050aa46ef19b6b55cf6cb6a8c44ac8b06ec5cff"
+    },
+    {
+      "path": "model.safetensors.index.json",
+      "size_bytes": 67424,
+      "sha256": "e5c9dbe10f771ec0bc6ee244531475615547c1129b3adf6b51fd00b1466ee75a"
+    },
+    {
+      "path": "config.json",
+      "size_bytes": 5210,
+      "sha256": "cf9f7d2b880e63720b6d886319b0d6ab14182bcf2939915fdf3aad12d60bc071"
+    },
+    {
+      "path": "tokenizer.json",
+      "size_bytes": 3676772,
+      "sha256": "f8984687e4a92a3503d521396d454b7d68e9fdaab2a0288eb3536c7c1aa4bc20"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size_bytes": 4952,
+      "sha256": "466575c55f0cf49530666c2e46ed14f26237dbd227ba7f4bb3bbec93df90edfc"
+    },
+    {
+      "path": "special_tokens_map.json",
+      "size_bytes": 1632,
+      "sha256": "068594063e37662c02b21acf42ebb334ef6a74fb810e68a2368f88f08351de76"
+    }
+  ],
+  "size_bytes": null,
+  "license": {
+    "spdx": "Apache-2.0",
+    "notice": "Apache-2.0 per model card tag (provisional, not legal advice). The HF repo ships no LICENSE file: attach the Apache-2.0 text from the upstream GitHub repo. Training data provenance and voice rights are not covered. Upstream VoxCPM README forbids voice-cloning misuse (impersonation, fraud, disinformation); legal effect unknown."
+  },
+  "commercial_status": "allowed",
+  "languages": [
+    "de"
+  ],
+  "capabilities": [
+    "tts",
+    "voice_cloning",
+    "voice_design"
+  ],
+  "peak_ram_mb": 9700,
+  "runtime": {
+    "name": "mlx-audio",
+    "tested_version": "0.6.10"
+  },
+  "min_macos": null
+}

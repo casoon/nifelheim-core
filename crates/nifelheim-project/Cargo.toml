@@ -1,0 +1,41 @@
+[package]
+name = "nifelheim-project"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Portable project files, manuscript import (TXT, Markdown, EPUB, HTML, DOCX, Typst), source map and text diff for nifelheim (no UI, no model)"
+
+[lints]
+workspace = true
+
+[dependencies]
+nifelheim-domain = { path = "../nifelheim-domain" }
+# project.json and the sidecar documents (source map, block table).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Derive the error types.
+thiserror = "2"
+# Hashes of the original bytes and the frozen text (same major as nifelheim-models).
+sha2 = "0.10"
+# Markdown manuscripts: block structure and hard line breaks; no HTML rendering needed.
+pulldown-cmark = { version = "0.13", default-features = false }
+# EPUB (container.xml, OPF, XHTML) and DOCX (word/document.xml): tokenizer only; DOCTYPE with internal subset is rejected.
+quick-xml = "0.42"
+# EPUB and DOCX are ZIP archives. Entries are only read into memory, never extracted to disk. Only
+# inflate is needed; the pure-Rust zlib backend avoids a C toolchain and the writer is unused
+# outside tests.
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Typst manuscripts (ADR 0019): parser and lossless syntax tree only, nothing is evaluated. Pinned
+# exactly because the Typst syntax is not stable between minor versions.
+typst-syntax = "=0.15.1"
+
+[dev-dependencies]
+# Scratch project directories.
+tempfile = "3"

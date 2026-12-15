@@ -1,0 +1,17 @@
+target/
+.DS_Store
+.serena/
+testdaten/
+romane/
+*.typ
+!packages/typst/**/*.typ
+!examples/**/*.typ
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+
+# Local planning and notes, never published
+plan/

@@ -1,0 +1,55 @@
+[package]
+name = "nifelheim-core"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Application services of nifelheim: projects, models, jobs, events and resources (UI-free)"
+
+[lints]
+workspace = true
+
+[dependencies]
+nifelheim-domain = { path = "../nifelheim-domain" }
+nifelheim-engine = { path = "../nifelheim-engine" }
+nifelheim-models = { path = "../nifelheim-models" }
+nifelheim-audio = { path = "../nifelheim-audio" }
+nifelheim-store = { path = "../nifelheim-store" }
+# Portable project files, manuscript import, source map and text diff (ADR 0004).
+nifelheim-project = { path = "../nifelheim-project" }
+# Casting, style resolution and capability evaluation (ADR 0007).
+nifelheim-audiobook = { path = "../nifelheim-audiobook" }
+# Automatic checks of rendered segments, retry limit and listening rating (ADR 0009).
+nifelheim-quality = { path = "../nifelheim-quality" }
+# Optional ASR for the quality check and for voice reference transcripts (ADR 0008).
+nifelheim-transcribe = { path = "../nifelheim-transcribe" }
+# The imported blocks are linked to the ONML AST (`src`, element ids) in `manuscript`.
+nifelheim-onml = { path = "../nifelheim-onml" }
+# Streaming SHA-256 of export files.
+sha2 = "0.10"
+# Events, project.json and job parameters.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Derive the core error type.
+thiserror = "2"
+# Runtime: spawned job tasks (rt), select!/join! (macros), broadcast/watch/mpsc (sync),
+# backoff and resource intervals (time), async directory/file handling (fs).
+tokio = { version = "1", features = ["rt", "macros", "sync", "time", "fs"] }
+# Structured logging; only IDs, states and technical figures are ever logged (NFR-08).
+tracing = "0.1"
+# Worker process RAM for the resource stream (nifelheim-models only samples the own process).
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+
+[dev-dependencies]
+# Scratch data directories.
+tempfile = "3"
+# Multi-threaded runtimes that tests drop abruptly to simulate a crash.
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "fs"] }
+# Capture log output to prove that no user text is logged.
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }

@@ -1,0 +1,38 @@
+[package]
+name = "nifelheim-video"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Video timeline, time budget, retiming, dubbing tracks, subtitle sync and render plan (ADR 0013)"
+
+[lints]
+workspace = true
+
+[dependencies]
+# ErrorClass is shared with the other crates so that every adapter classifies alike.
+nifelheim-domain = { path = "../nifelheim-domain" }
+# Audio buffers, WAV files, tempo change and MP4 muxing (ffmpeg).
+nifelheim-audio = { path = "../nifelheim-audio" }
+# Subtitle export and parsers, transcript document, timeline hand-over, frame rates and the
+# recognizer trait: video import and subtitle sync reuse them instead of a second copy.
+nifelheim-transcribe = { path = "../nifelheim-transcribe" }
+# Project file, script request and probe output.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Derive the error type.
+thiserror = "2"
+# Fingerprints of segments and plans, hash of the video file.
+sha2 = "0.10"
+# Atomic replacement of the project file.
+tempfile = "3"
+
+[dev-dependencies]
+# Async traits (synthesizer, translator, recognizer) are driven in tests.
+tokio = { version = "1", features = ["rt", "macros"] }

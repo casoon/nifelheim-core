@@ -1,0 +1,177 @@
+---
+import {
+  Badge,
+  Badges,
+  Button,
+  CodeBlock,
+  Facts,
+  Features,
+  Hero,
+  Install,
+  LinkList,
+  Section,
+  Split,
+  Terminal,
+} from '@casoon/pages-theme/components';
+import Base from '@casoon/pages-theme/layouts/Base.astro';
+import { url } from '@casoon/pages-theme/url';
+import story from '../../../examples/short-story/story.onml?raw';
+import audiobook from '../output/audiobook.ansi?raw';
+import hero from '../output/hero.ansi?raw';
+import onml from '../output/onml.ansi?raw';
+
+// Output in src/output/ is real: examples/short-story/run.sh with the mock engine (a tone
+// instead of speech, no model), 2026-12-15. `$P` and `…` stand for the project id and the
+// repeated --project/--onml arguments; nothing else is shortened.
+
+// The first chapter of the example book, as in the repository.
+const chapter = story.slice(story.indexOf('    <chapter id="c1"'), story.indexOf('    <chapter id="c2"')).trimEnd();
+const roles = story.slice(story.indexOf('  <roles>'), story.indexOf('  <body>')).trimEnd();
+
+const mcpConfig = `{
+  "mcpServers": {
+    "nifelheim": {
+      "command": "/absolute/path/to/nifelheim",
+      "args": ["serve", "--mcp-stdio"]
+    }
+  }
+}`;
+---
+
+<Base>
+  <Hero
+    title="A local engine for audiobooks, audio drama and dubbing."
+    lead="nifelheim-core reads a manuscript or an ONML directing file, renders speech with local models in a separate worker process and exports WAV, MP3, M4B and subtitles. It is driven by a command line, a local REST gateway and a local MCP server over the same core."
+  >
+    <Install
+      commands={[
+        { label: 'cargo', command: 'cargo build --release --locked -p nifelheim-cli' },
+        { label: 'worker', command: 'cd workers/mlx-python && uv sync --locked' },
+      ]}
+    />
+    <div class="actions">
+      <Button href={url('docs/start/installation/')}>Installation</Button>
+      <Button href="#example" variant="quiet">The example book ↓</Button>
+    </div>
+    <Badges>
+      <Badge>Apache-2.0</Badge>
+      <Badge>macOS · Apple Silicon</Badge>
+      <Badge>pre-release</Badge>
+      <Badge>no telemetry</Badge>
+    </Badges>
+    <Terminal slot="output" title="examples/short-story" dots ansi={hero} />
+    <span slot="caption">Real output of the example, rendered with the mock engine.</span>
+  </Hero>
+
+  <Facts
+    items={[
+      { value: '6', label: 'manuscript formats: TXT, Markdown, EPUB, HTML, DOCX, Typst' },
+      { value: '3', label: 'interfaces over one core: CLI, REST, MCP' },
+      { value: '16', label: 'MCP tools, audio never sent through the protocol' },
+      { value: '4', label: 'models in the catalogue, hash-checked on install' },
+    ]}
+  />
+
+  <Split
+    eyebrow="ONML"
+    title="Directions live in an open XML format."
+    lead="ONML 1.0 (Open Narration Markup Language) describes roles, chapters, spoken segments with style, pauses, emphasis and pronunciation. The parser rejects DTDs, external entities and XInclude. A validator with stable error codes, a machine-readable schema and an SSML export with a loss report come with it."
+    points={[
+      'Namespace urn:opennarration:onml:1, extension .onml',
+      'Typst package for directions inside the manuscript',
+      'Older NFML and OAML files are read and migrated',
+    ]}
+    links={[{ label: 'ONML reference', href: url('docs/reference/onml/') }]}
+    align="start"
+  >
+    <CodeBlock code={`${roles}\n  <body>\n${chapter}`} lang="xml" title="examples/short-story/story.onml" wrap />
+  </Split>
+
+  <Section
+    title="What SSML cannot carry is reported, not dropped silently."
+    lead="The same file exported to SSML: roles, chapters and styles have no SSML counterpart, and the export says which elements lose what."
+    size="sub"
+  >
+    <Terminal title="nifelheim onml" ansi={onml} />
+  </Section>
+
+  <Section
+    id="example"
+    eyebrow="Audiobook"
+    title="From directing file to M4B, with a check at every step."
+    lead="Casting binds each role to a voice. Rendering is resumable and runs a signal check on every segment; a person approves; the export normalises loudness and writes a time map that is checked against the master. The run below is examples/short-story in the repository."
+    links={[
+      { label: 'Run the example', href: 'https://github.com/casoon/nifelheim-core/tree/main/examples/short-story' },
+      { label: 'CLI reference', href: url('docs/reference/cli/') },
+    ]}
+  >
+    <Terminal title="examples/short-story/run.sh" dots ansi={audiobook} />
+  </Section>
+
+  <Features
+    heading="How it is put together"
+    layout="numbered"
+    items={[
+      {
+        title: 'One core, thin adapters',
+        body: 'CLI, REST and MCP call the same service with the same project and job ids. A part a person has approved is locked against agents.',
+      },
+      {
+        title: 'Models in a separate process',
+        body: 'A worker speaks a small line-delimited JSON protocol on stdin and stdout. The MLX worker is the reference; another backend needs only the protocol.',
+      },
+      {
+        title: 'Offline after installation',
+        body: 'Models install only on an explicit command and are checked against SHA-256. After that, synthesis, checks and export run without a network.',
+      },
+      {
+        title: 'Rights are part of the data',
+        body: 'Voices carry origin and authorisation, the terms of use are accepted once per data directory, and the AI label in exports is on by default.',
+      },
+    ]}
+  />
+
+  <Split
+    eyebrow="MCP"
+    title="Any MCP client can drive a production."
+    lead="nifelheim serve --mcp-stdio exposes the engine locally, without network. The tools plan and render audiobooks, generate speech, transcribe, validate ONML and report status; they return job ids and relative paths, never audio."
+    links={[{ label: 'MCP reference', href: url('docs/reference/mcp/') }]}
+    reverse
+  >
+    <CodeBlock code={mcpConfig} lang="json" title="mcpServers" />
+  </Split>
+
+  <Section
+    eyebrow="Documentation"
+    title="Documentation"
+    lead="The documentation is versioned with the code and says where something has not been checked with a real model."
+    links={[{ label: 'Open the docs', href: url('docs/') }]}
+  >
+    <LinkList
+      items={[
+        { title: 'Installation', body: 'Requirements, building from source, the model worker and the data directory.', href: url('docs/start/installation/') },
+        { title: 'Offline operation', body: 'What runs without a network, what needs one, and how to check.', href: url('docs/start/offline-operation/') },
+        { title: 'Worker protocol', body: 'The protocol between engine and model worker, and how to write another worker.', href: url('docs/reference/worker-protocol/') },
+        { title: 'Privacy and rights', body: 'What the software does with voices and texts, and the open legal questions.', href: url('docs/project/privacy-and-rights/') },
+      ]}
+    />
+  </Section>
+
+  <Section title="Status" size="sub" width="narrow">
+    <p>
+      Pre-release: there is no release and no stable API yet. Crates, CLI, REST, MCP, file formats and
+      the worker protocol can change. Listening quality and performance on real models are not
+      generally measured. Nifelheim Studio, a desktop application, is built on this core and is not
+      part of this repository.
+    </p>
+  </Section>
+</Base>
+
+<style>
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+</style>

@@ -1,0 +1,69 @@
+# cargo-deny policy for nifelheim-core. Run: cargo deny check
+# The licence allowlist lists exactly the licences found in Cargo.lock
+# (cargo deny list, 2026-12-11). A new licence fails the check on purpose:
+# review it, then add it here. Not legal advice.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+# A known vulnerability or unsound advisory fails the check, for transitive crates too
+# (`unsound = "all"`). Ignores need a reason and an expiry and are listed in
+# docs/supply-chain.md.
+unsound = "all"
+ignore = [
+    # heapless 0.8.0 via flacenc 0.5.1 (latest release, pins heapless 0.8). flacenc only uses
+    # `heapless::Vec` (new, push, from_slice) with f64/integer elements; the affected types are
+    # never instantiated and `Vec::IntoIter` is never used, nor can an element's Drop panic.
+    # Re-check by 2027-06-30 or when flacenc moves to heapless >= 0.9.4. See ADR 0017.
+    { id = "RUSTSEC-2026-0574", reason = "heapless 0.8 via flacenc: SortedLinkedList FindMutView::pop; type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0575", reason = "heapless 0.8 via flacenc: Spsc::peek; type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0576", reason = "heapless 0.8 via flacenc: IndexMap::truncate; type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0577", reason = "heapless 0.8 via flacenc: Deque/HistoryBuf/IndexMap clear/retain/truncate, vec::IntoIter::drop with panicking element Drop; type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0578", reason = "heapless 0.8 via flacenc: SortedLinkedList::zeroize; type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0579", reason = "heapless 0.8 via flacenc: Deque TryFrom; type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0580", reason = "heapless 0.8 via flacenc: Treiber stack (pool); type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0581", reason = "heapless 0.8 via flacenc: Deque::make_contiguous; type not used, only heapless::Vec (expires 2027-06-30)" },
+    { id = "RUSTSEC-2026-0582", reason = "heapless 0.8 via flacenc: IndexMap::insert at u16::MAX; type not used, only heapless::Vec (expires 2027-06-30)" },
+]
+
+[licenses]
+version = 2
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+# LGPL-2.1-or-later appears only as one alternative of an OR expression
+# (r-efi: MIT OR Apache-2.0 OR LGPL-2.1-or-later) and is never selected.
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between the workspace crates carry no version (publish = false).
+allow-wildcard-paths = true
+highlight = "all"
+deny = [
+    # The core has no TLS stack of its own beyond what the model downloader
+    # needs; native OpenSSL would add a system dependency.
+    { name = "openssl" },
+    { name = "openssl-sys" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

@@ -1,0 +1,40 @@
+[package]
+name = "nifelheim-models"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Model manifests, registry, resumable verified downloads and compatibility checks for nifelheim"
+
+[lints]
+workspace = true
+
+[dependencies]
+nifelheim-domain = { path = "../nifelheim-domain" }
+# (De)serialization of manifests and snapshots.
+serde = { version = "1", features = ["derive"] }
+# Manifest JSON (versioned format).
+serde_json = "1"
+# Derive std::error::Error for the crate error type.
+thiserror = "2"
+# SHA-256 verification of model files (SEC-04/05).
+sha2 = "0.10"
+# HTTP client for resumable (Range) downloads; rustls only, no native TLS, no default features.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+# Async runtime for downloads and file I/O.
+tokio = { version = "1", features = ["fs", "io-util", "rt"] }
+# Memory/CPU/swap/process readings for the compatibility check and resource snapshots.
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+
+# Atomically publish verified cache metadata.
+tempfile = "3"
+
+[dev-dependencies]
+# Local 127.0.0.1 test HTTP server and #[tokio::test].
+tokio = { version = "1", features = ["fs", "io-util", "rt", "rt-multi-thread", "macros", "net", "sync"] }

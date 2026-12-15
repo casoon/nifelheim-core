@@ -1,0 +1,42 @@
+[package]
+name = "nifelheim-audiobook"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Casting, render plan, segment versions and release states, export gate for audiobook production in nifelheim (no UI, no model, no engine)"
+
+[lints]
+workspace = true
+
+[dependencies]
+nifelheim-domain = { path = "../nifelheim-domain" }
+# The casting is checked against the roles, styles and segments of an ONML document.
+nifelheim-onml = { path = "../nifelheim-onml" }
+# Atomic file writes and SHA-256 for fingerprints.
+nifelheim-project = { path = "../nifelheim-project" }
+# Segment assets are WAV files (AudioBuffer, atomic write, hash).
+nifelheim-audio = { path = "../nifelheim-audio" }
+# Quality reports, ratings and the retry limit are part of the segment state (ADR 0009).
+nifelheim-quality = { path = "../nifelheim-quality" }
+# casting.json and the machine-readable report.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Derive the error type.
+thiserror = "2"
+
+[dev-dependencies]
+# Round-trip properties of the dialog Markdown form.
+proptest = "1"
+# Scratch directories for the persistence tests.
+tempfile = "3"
+# The runner is async; the tests drive it with a current-thread runtime.
+tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+# Fixed voice ids for the fixtures.
+uuid = "1"

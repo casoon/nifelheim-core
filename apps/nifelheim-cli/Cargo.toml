@@ -1,0 +1,68 @@
+[package]
+name = "nifelheim-cli"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Command-line interface of nifelheim: speech, audiobook, audio drama and video dubbing"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "nifelheim"
+path = "src/main.rs"
+
+[dependencies]
+nifelheim-core = { path = "../../crates/nifelheim-core" }
+# The engine is injected into the core, so the adapter names its trait and process engine.
+nifelheim-engine = { path = "../../crates/nifelheim-engine" }
+nifelheim-domain = { path = "../../crates/nifelheim-domain" }
+nifelheim-models = { path = "../../crates/nifelheim-models" }
+nifelheim-audio = { path = "../../crates/nifelheim-audio" }
+nifelheim-store = { path = "../../crates/nifelheim-store" }
+# `nifelheim audiobook plan` reads a casting file; the transcript comparison names its recognizers.
+nifelheim-audiobook = { path = "../../crates/nifelheim-audiobook" }
+nifelheim-transcribe = { path = "../../crates/nifelheim-transcribe" }
+# SHA-256 of source files in the timeline hand-over and the subtitle report.
+nifelheim-project = { path = "../../crates/nifelheim-project" }
+# Video projects: probe, script import, retiming, export and `speak` (ADR 0013).
+nifelheim-video = { path = "../../crates/nifelheim-video" }
+# `nifelheim onml`: validation, schema export and SSML export; no core, no I/O of its own.
+nifelheim-onml = { path = "../../crates/nifelheim-onml" }
+# Gateway (ADR 0014), MCP server (ADR 0015) and benchmark suites (ADR 0016) are adapters over the
+# same core; the CLI only starts them and talks to a running gateway.
+nifelheim-api = { path = "../../crates/nifelheim-api" }
+nifelheim-mcp = { path = "../../crates/nifelheim-mcp" }
+nifelheim-bench = { path = "../../crates/nifelheim-bench" }
+# `nifelheim quality check`: the same signal checks as the quality gates.
+nifelheim-quality = { path = "../../crates/nifelheim-quality" }
+# Client of a running gateway (loopback HTTP only; no TLS stack).
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+# Argument parsing; `env` reads NIFELHEIM_DATA_DIR and friends.
+clap = { version = "4", features = ["derive", "env"] }
+# JSON output for scripts (--json).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Runtime: signal (Ctrl-C pauses a job), time (resource ticks), rt/macros (main).
+tokio = { version = "1", features = ["rt", "macros", "time", "signal", "fs", "sync"] }
+# `nifelheim resources` finds a running worker by its command line.
+sysinfo = { version = "0.37", default-features = false, features = ["system"] }
+# `nifelheim completions <shell>`: shell completion scripts generated from the clap definition.
+clap_complete = "4"
+
+[dev-dependencies]
+# Network lock (sandbox) for the offline check of reloading models.
+nifelheim-acceptance = { path = "../../crates/nifelheim-acceptance" }
+# Fixtures shared with the api tests (a tiny installed model, a book with casting).
+sha2 = "0.10"
+# Scratch data directories and output files.
+tempfile = "3"
+# Hash of the tiny test model.
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "time", "fs", "sync", "signal"] }

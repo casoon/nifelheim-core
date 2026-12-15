@@ -1,0 +1,35 @@
+[package]
+name = "nifelheim-transcribe"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Speech recognition contract (transcribe), worker protocol, whisper.cpp adapter and fake for tests (ADR 0008)"
+
+[lints]
+workspace = true
+
+[dependencies]
+# ErrorClass is shared with the engine errors so that every adapter classifies alike.
+nifelheim-domain = { path = "../nifelheim-domain" }
+# Protocol messages and transcripts.
+serde = { version = "1", features = ["derive"] }
+# Line-delimited JSON protocol; whisper.cpp JSON output.
+serde_json = "1"
+# Derive the error type.
+thiserror = "2"
+# Child process of the adapters (process), line I/O (io-util), timeouts (time), one request at
+# a time per worker (sync), tests (rt, macros).
+tokio = { version = "1", features = ["rt", "macros", "sync", "time", "process", "io-util", "io-std", "fs"] }
+# Output directory of whisper.cpp.
+tempfile = "3"
+
+[dev-dependencies]
+# Random edit sequences and subtitle round trips.
+proptest = "1"

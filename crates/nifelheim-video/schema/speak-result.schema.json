@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nifelheim:video-speak:result:1",
+  "title": "nifelheim video speak: result",
+  "description": "The actual durations and time marks of the WAV that `nifelheim video speak` wrote. All times are milliseconds on the time base of the WAV (the video).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "language", "sampleRate", "durationMs", "conflicts", "segments"],
+  "properties": {
+    "version": { "const": 1 },
+    "language": { "type": "string" },
+    "voiceApplied": { "type": "boolean", "description": "The CLI passed a checked library profile to the synthesizer. Absent in older results." },
+    "sampleRate": { "type": "integer", "minimum": 1 },
+    "durationMs": { "type": "integer", "minimum": 0, "description": "Length of the WAV." },
+    "conflicts": { "type": "integer", "minimum": 0, "description": "Segments with status overlong or overlap. The CLI exits with 3 if this is not 0; the WAV is written anyway." },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "startMs", "endMs", "speechMs", "tempoPermille", "pauseCutMs", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "startMs": { "type": "integer", "minimum": 0, "description": "Where the speech starts in the WAV." },
+          "endMs": { "type": "integer", "minimum": 0, "description": "Where it actually ends, after retiming." },
+          "speechMs": { "type": "integer", "minimum": 0, "description": "Natural length (speech and pauses) before any retiming." },
+          "targetEndMs": { "type": "integer", "description": "As requested." },
+          "budgetMs": { "type": "integer", "description": "targetEndMs minus startMs." },
+          "tempoPermille": { "type": "integer", "description": "1000 is the natural tempo." },
+          "pauseCutMs": { "type": "integer", "minimum": 0 },
+          "status": { "enum": ["ok", "retimed", "overlong", "overlap"] },
+          "overMs": { "type": "integer", "minimum": 0, "description": "For overlong: how much is still too long. For overlap: how far it reaches into the previous one." }
+        }
+      }
+    }
+  }
+}

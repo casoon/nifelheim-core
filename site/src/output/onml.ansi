@@ -1,0 +1,12 @@
+[1m$ nifelheim onml validate story.onml[0m
+valid
+[1m$ nifelheim onml ssml story.onml > last-ferry.ssml[0m
+[dropped] chapter_title_dropped: chapter titles and ids (chapters become paragraphs) (2 elements)
+    ids: c1, c2
+[dropped] metadata_dropped: title, author and source metadata (1 element)
+[dropped] role_definitions_dropped: role names, descriptions and default styles (3 elements)
+    ids: narrator, hollis, ines
+[dropped] role_dropped: speaker role of a segment (SSML has no voices without a casting) (12 elements)
+    ids: c1-s1, c1-s2, c1-s3, c1-s4, c1-s5, c2-s1, c2-s2, c2-s3, c2-s4, c2-s5, c2-s6, c2-s7
+[dropped] style_dropped: segment styles other than the default (9 elements)
+    ids: c1-s1, c1-s3, c1-s4, c2-s1, c2-s2, c2-s3, c2-s4, c2-s6, c2-s7

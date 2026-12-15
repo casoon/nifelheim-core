@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nifelheim:video-speak:request:1",
+  "title": "nifelheim video speak: request",
+  "description": "Text and wished time marks in; `nifelheim video speak` answers with a WAV and the actual durations and time marks (see the result schema). For scripts that dub a video without a GUI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "language", "segments"],
+  "properties": {
+    "version": { "const": 1 },
+    "language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$", "maxLength": 16, "description": "Language code of the texts: de, en, pt-BR." },
+    "voice": { "type": "string", "maxLength": 128, "description": "Voice profile id or unique profile name. The CLI checks rights and model support before generation. Omit for the model default." },
+    "model": { "type": "string", "maxLength": 128, "description": "Model id; the CLI option --model wins if both are given." },
+    "durationMs": { "type": "integer", "minimum": 1, "description": "Length of the WAV on the time base of the video. Default: the end of the last segment." },
+    "gapMs": { "type": "integer", "minimum": 0, "maximum": 60000, "default": 250, "description": "Pause before a segment that gives no startMs, after the end of the one before." },
+    "autoRetime": { "type": "boolean", "default": true, "description": "Fit a segment with a targetEndMs that is too long by cutting its pauses and raising the tempo, inside `limits`." },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxTempoPermille": { "type": "integer", "minimum": 1000, "maximum": 2000, "default": 1150 },
+        "minTempoPermille": { "type": "integer", "minimum": 500, "maximum": 1000, "default": 900 },
+        "minPauseMs": { "type": "integer", "minimum": 0, "maximum": 60000, "default": 200 }
+      }
+    },
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,32}$", "description": "Unique in the request; comes back in the result." },
+          "text": { "type": "string", "minLength": 1, "maxLength": 4000, "description": "Speech text. `[Pause: 800ms]` is an explicit pause." },
+          "startMs": { "type": "integer", "minimum": 0, "description": "Wished start. Without it the segment follows the one before." },
+          "targetEndMs": { "type": "integer", "minimum": 1, "description": "The time by which the speech has to end. Without it nothing is checked or retimed." }
+        }
+      }
+    }
+  }
+}

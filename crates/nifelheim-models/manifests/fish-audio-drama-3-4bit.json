@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "fish-audio-drama-3-4bit",
+  "variant": "base",
+  "quantization": "4bit",
+  "display_name": "Fish Audio Drama 3 (4 bit)",
+  "source_repo": "mlx-community/fish-audio-drama-3-4bit",
+  "revision": "2b0c8028998533972e77359cce56b8bf1c5d6d4a",
+  "files": [
+    {
+      "path": "model-00001.safetensors",
+      "size_bytes": 4324625361,
+      "sha256": "b536cbc7a6da2d499e119d929063d60f8d11cf98bd5a823e9f9655b3aeee73cf"
+    },
+    {
+      "path": "model-00002.safetensors",
+      "size_bytes": 4390422858,
+      "sha256": "0447f2ddba6053bc148d49fed29272232b0d10defab789c9de1bfceecdd97709"
+    },
+    {
+      "path": "model-00003.safetensors",
+      "size_bytes": 4304379873,
+      "sha256": "48d4c171fd6bfe29cbd064a9ca78b953c51da1002a6599b7e3eedc70d7af9955"
+    },
+    {
+      "path": "model-00004.safetensors",
+      "size_bytes": 4426404468,
+      "sha256": "2abf029c2002f66b52448259d7b7060afb64114044e098a87b752c5ae28252b0"
+    },
+    {
+      "path": "model-00005.safetensors",
+      "size_bytes": 4302695649,
+      "sha256": "37afe300c944dadcdfae3570b13d9b0ff2cf89d79bd3e093886ef1c932ef14f9"
+    },
+    {
+      "path": "model-00006.safetensors",
+      "size_bytes": 439426211,
+      "sha256": "e82053be4e90178f9789ab83310512248af16ce58bf35bbc41129282ce94ed0e"
+    },
+    {
+      "path": "codec.safetensors",
+      "size_bytes": 1572080341,
+      "sha256": "6ff9d6f07920b2155e3a48ada21956004b96df9114d255ed9f0788484ba73040"
+    },
+    {
+      "path": "config.json",
+      "size_bytes": 53444,
+      "sha256": "a829790347e2786a6c37096a986a34d25d8aef8dc51147604f5a64045b7bee19"
+    },
+    {
+      "path": "tokenizer.json",
+      "size_bytes": 20791070,
+      "sha256": "0e9b9db76b2f0389b04b6ef057a2ac3b89100b7e96f2dd7034d19580a09654d6"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size_bytes": 103580,
+      "sha256": "00e800279d8436c324b924e97872c7eacd2b19406aa0fe71eeb557b4cd53aa3e"
+    },
+    {
+      "path": "special_tokens_map.json",
+      "size_bytes": 102779,
+      "sha256": "08aed9e321dc05275ac68cf883bfa96006b3fc09ff5cccadf262b6bce0873adb"
+    },
+    {
+      "path": "LICENSE",
+      "size_bytes": 19685,
+      "sha256": "733a32442087acbda12ecafe8e71eb8ee5890c89b50ce7ac4ea3777faa3c823e"
+    },
+    {
+      "path": "NOTICE",
+      "size_bytes": 983,
+      "sha256": "b076fbafebd5a20d4c812109aa34f36dbd4c1db1deb645c3d3935482d13ace11"
+    }
+  ],
+  "size_bytes": null,
+  "license": {
+    "spdx": "LicenseRef-Fish-Audio-Community-License-1.0",
+    "notice": "Fish Audio Community License 1.0 (13 October 2026), shipped as LICENSE in the snapshot (provisional, not legal advice). Commercial use is conditional: annual revenue of you and your affiliates below 500,000 USD, no hosted TTS platform where third parties generate audio (API, SDK, website), visible 'Built with Fish Audio' attribution with the licence text when the model or a product with it is passed on, no imitation of an identifiable person without consent, no removal of watermarks or provenance signals, no training of other speech models on the model or its outputs. Details and section references: MODELS.md. Unofficial community conversion of fishaudio/drama-3; the NOTICE file of the snapshot lists the changes."
+  },
+  "commercial_status": "conditional",
+  "languages": [
+    "de"
+  ],
+  "capabilities": [
+    "tts",
+    "voice_cloning",
+    "style_prompt"
+  ],
+  "peak_ram_mb": 26402,
+  "runtime": {
+    "name": "mlx-audio",
+    "tested_version": "0.6.10"
+  },
+  "min_macos": null
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<book xmlns="urn:opennarration:onml:1" version="1.0" lang="de-DE">
+  <meta><title>Testbuch</title></meta>
+  <roles>
+    <role id="narrator" name="Erzähler" description="Ruhig" default-style="calm"/>
+    <role id="hexe" name="Die Hexe" default-style="creepy"/>
+  </roles>
+  <styles>
+    <style id="calm" description="Ruhig und tief" extends="narrative"/>
+    <style id="creepy" description="Unheimlich" extends="calm"/>
+    <style id="dry" extends="ironic"/>
+  </styles>
+  <body>
+    <chapter id="c01" title="Kapitel mit Stil" style="calm">
+      <scene id="sc01" title="Im Wald" style="creepy">
+        <say id="s01" role="narrator">Der Nebel kroch zwischen die Bäume.</say>
+        <say id="s02" role="hexe" style="dry" intensity="1" rate="1.25" pitch="+2.5" gain="-3">Komm näher, Kind.</say>
+        <say id="s03" role="hexe" pitch="-6" gain="6" rate="0.5" intensity="0">Ganz leise.</say>
+      </scene>
+      <say id="s04" role="narrator" style="whispered" pitch="0" gain="-12" rate="2.0">Dann war es still.</say>
+    </chapter>
+  </body>
+</book>

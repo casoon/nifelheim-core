@@ -1,0 +1,21 @@
+[package]
+name = "nifelheim-acceptance"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Repeatable acceptance checks with real models, offline and with media checks (ADR 0005)"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"

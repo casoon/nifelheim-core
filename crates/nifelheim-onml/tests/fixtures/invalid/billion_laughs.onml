@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE lolz [
+ <!ENTITY lol "lol">
+ <!ENTITY lol2 "&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;&lol;">
+ <!ENTITY lol3 "&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;&lol2;">
+]>
+<book xmlns="urn:opennarration:onml:1" version="1.0" lang="de-DE">
+  <meta><title>Testbuch</title></meta>
+  <roles>
+    <role id="narrator" name="Erzähler"/>
+  </roles>
+  <body>
+    <chapter id="c01" title="Eins">
+      <say id="s01" role="narrator">&lol3;</say>
+    </chapter>
+  </body>
+</book>

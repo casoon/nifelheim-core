@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "revision": 5,
+  "mode": "ensemble",
+  "model": {
+    "id": "mock/tts",
+    "variant": "base",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "unsupportedStyle": "review",
+  "voices": {
+    "hollis": "90140f3e-192d-413d-b277-62274d76d8d2",
+    "ines": "51618ab6-1d97-426d-a6e1-8aa46bfa7073",
+    "narrator": "f845230f-76e5-4f33-84c3-311b3333434e"
+  },
+  "pins": {
+    "role:hollis": {
+      "voice": "90140f3e-192d-413d-b277-62274d76d8d2",
+      "revision": 4
+    },
+    "role:ines": {
+      "voice": "51618ab6-1d97-426d-a6e1-8aa46bfa7073",
+      "revision": 5
+    },
+    "role:narrator": {
+      "voice": "f845230f-76e5-4f33-84c3-311b3333434e",
+      "revision": 3
+    }
+  },
+  "notes": [],
+  "audibility": {
+    "headings": "audible",
+    "directories": "muted",
+    "speakerLabels": "muted",
+    "directions": "muted"
+  }
+}

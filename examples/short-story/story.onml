@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<book xmlns="urn:opennarration:onml:1" version="1.0" lang="en">
+  <meta>
+    <title>The Last Ferry</title>
+    <author>Example Author</author>
+  </meta>
+  <roles>
+    <role id="narrator" name="Narrator"/>
+    <role id="hollis" name="Hollis" description="Ferryman, weathered and dry-humoured"/>
+    <role id="ines" name="Ines" description="Passenger, curious and warm"/>
+  </roles>
+  <body>
+    <chapter id="c1" title="The Pier">
+      <say id="c1-s1" role="narrator" style="atmospheric">The fog came in early that evening, and the ferry to Holm Island sat low at the pier with its lamps already lit. Hollis the ferryman checked the ropes twice, as he did every night, and waited.</say>
+      <pause ms="500"/>
+      <say id="c1-s2" role="narrator" style="narrative">A single passenger came down the steps, carrying a battered suitcase.</say>
+      <say id="c1-s3" role="ines" style="friendly">Is this the last crossing?</say>
+      <say id="c1-s4" role="hollis" style="resigned">The last one. Unless the fog gets worse. Then it is the last one tomorrow.</say>
+      <say id="c1-s5" role="narrator" style="narrative">She laughed, and the sound carried across the still water.</say>
+    </chapter>
+    <chapter id="c2" title="The Crossing">
+      <say id="c2-s1" role="narrator" style="atmospheric">The engine turned over on the second try. Slowly the pier slid back into the grey, and the lamps on the shore became two pale smudges, then one, then none.</say>
+      <say id="c2-s2" role="ines" style="friendly">You have done this a long time.</say>
+      <say id="c2-s3" role="hollis" style="thoughtful">Thirty years. The water knows me better than I know it.</say>
+      <say id="c2-s4" role="ines" style="tender">Does it ever frighten you?</say>
+      <say id="c2-s5" role="narrator" style="narrative">Hollis thought about it for a while.</say>
+      <say id="c2-s6" role="hollis" style="thoughtful">Only when it is quiet. <pause ms="400"/> A quiet river is thinking something over.</say>
+      <pause ms="700"/>
+      <say id="c2-s7" role="narrator" style="atmospheric">When the island appeared, it was only a darker shape in the dark. Ines picked up her suitcase and stepped onto the landing. Behind her, the engine coughed once, and the ferry turned for home.</say>
+    </chapter>
+  </body>
+</book>

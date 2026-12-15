@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work as documented
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach private manuscripts, voice recordings or other private material; use a synthetic reproduction.
+        Security vulnerabilities: use the private reporting form instead (see SECURITY.md).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The exact `nifelheim` command or request, and the smallest input that shows the problem.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `nifelheim --version`, or the commit hash.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: macOS version and chip
+      placeholder: macOS 15.1, Apple M4, 16 GB
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: Model ID from `nifelheim models list`, if a model is involved.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output and logs
+      description: Error output or finding codes. Remove any private text first.
+      render: text

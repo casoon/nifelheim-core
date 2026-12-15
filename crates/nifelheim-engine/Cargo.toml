@@ -1,0 +1,33 @@
+[package]
+name = "nifelheim-engine"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Engine trait, capability matrix, worker protocol, process control and MockEngine for nifelheim"
+
+[lints]
+workspace = true
+
+[dependencies]
+nifelheim-domain = { path = "../nifelheim-domain" }
+# Derive (de)serialization of protocol messages and the capability matrix.
+serde = { version = "1", features = ["derive"] }
+# Line-delimited JSON encoding of the worker protocol.
+serde_json = "1"
+# Derive std::error::Error for engine and protocol errors.
+thiserror = "2"
+# Async runtime: child process control (process, io-util), timeouts and mock delays (time),
+# channels, mutexes and Notify for cancellation (sync), select!/join! (macros), tests (rt),
+# stdin/stdout of the served worker (io-std).
+tokio = { version = "1", features = ["rt", "macros", "sync", "time", "process", "io-util", "io-std"] }
+
+[target.'cfg(unix)'.dependencies]
+# Safe POSIX process-group signals for workers launched via wrappers.
+rustix = { version = "1", features = ["process"] }

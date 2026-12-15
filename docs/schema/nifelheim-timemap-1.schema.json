@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nifelheim:schema:timemap:1",
+  "title": "nifelheim-timemap, version 1",
+  "description": "Time map of an audiobook export (ADR 0018). Frames are authoritative, counted in the master; milliseconds are derived and for display. Chapters and items are adjacent half-open intervals [startFrame, endFrame) that start at 0 and end at master.frames. Additional properties are allowed (additive changes); an unknown format or version must be refused.",
+  "type": "object",
+  "required": ["format", "version", "onml", "master", "outputs", "chapters", "items"],
+  "properties": {
+    "format": { "const": "nifelheim-timemap" },
+    "version": { "const": 1 },
+    "aiDisclosure": { "type": "string", "description": "Optional. The disclosure that the voice is AI generated, as the export wrote it into the comment tag of the encoded files. Absent if a person switched it off." },
+    "onml": {
+      "type": "object",
+      "required": ["sha256", "namespace"],
+      "properties": {
+        "sha256": { "$ref": "#/$defs/sha256", "description": "SHA-256 of the canonical ONML text of the document." },
+        "namespace": { "type": "string" }
+      }
+    },
+    "master": {
+      "type": "object",
+      "required": ["pcmSha256", "sampleRate", "channels", "frames", "durationMs"],
+      "properties": {
+        "pcmSha256": { "$ref": "#/$defs/sha256", "description": "PCM hash with the domain tag nifelheim-pcm-v1 over the whole master." },
+        "sampleRate": { "type": "integer", "minimum": 1 },
+        "channels": { "type": "integer", "minimum": 1, "maximum": 2 },
+        "frames": { "type": "integer", "minimum": 0 },
+        "durationMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "kind", "sha256", "sampleRate", "encoder"],
+        "properties": {
+          "file": { "type": "string" },
+          "kind": { "enum": ["m4a", "m4b", "flac"] },
+          "sha256": { "$ref": "#/$defs/sha256" },
+          "sampleRate": { "type": "integer", "minimum": 1 },
+          "encoder": {
+            "type": "object",
+            "required": ["name", "ffmpeg", "bitexact", "delayFrames", "delaySource"],
+            "properties": {
+              "name": { "type": "string" },
+              "ffmpeg": { "type": ["string", "null"] },
+              "bitexact": { "type": "boolean" },
+              "delayFrames": { "type": ["integer", "null"], "minimum": 0, "description": "Encoder delay in output frames; null while not measured. Must not be assumed." },
+              "delaySource": { "enum": ["not_measured", "measured"] }
+            }
+          }
+        }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "startFrame", "endFrame", "startMs", "endMs"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "startFrame": { "type": "integer", "minimum": 0 },
+          "endFrame": { "type": "integer", "minimum": 0, "description": "Exclusive; includes the gap after the chapter." },
+          "startMs": { "type": "integer", "minimum": 0 },
+          "endMs": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "peaks": {
+      "type": "object",
+      "description": "Optional, additive. Peak envelope of the master: values[i] is the highest absolute sample (all channels) of the i-th window of windowMs of the master, linear on 0..255 (255 is full scale 1.0, rounded to an integer, no dB). The last window may be shorter. The length is ceil(master duration / windowMs).",
+      "required": ["windowMs", "sampleRate", "values"],
+      "properties": {
+        "windowMs": { "const": 50 },
+        "sampleRate": { "type": "integer", "minimum": 1, "description": "Rate of the master." },
+        "values": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["kind", "id", "chapter", "role", "startFrame", "endFrame", "segmentPcmSha256"],
+            "properties": {
+              "kind": { "const": "speech" },
+              "id": { "type": "string", "description": "Opaque segment id (ADR 0017)." },
+              "chapter": { "type": "string" },
+              "role": { "type": "string" },
+              "startFrame": { "type": "integer", "minimum": 0 },
+              "endFrame": { "type": "integer", "minimum": 0 },
+              "segmentPcmSha256": { "$ref": "#/$defs/sha256", "description": "PCM hash of the stored segment asset before trimming and gain." }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["kind", "reason", "chapter", "startFrame", "endFrame"],
+            "properties": {
+              "kind": { "const": "silence" },
+              "reason": { "enum": ["lead_in", "pause", "chapter_gap"] },
+              "after": { "type": "string", "description": "Segment id before a pause." },
+              "before": { "type": "string", "description": "Segment id after a lead-in." },
+              "chapter": { "type": "string" },
+              "startFrame": { "type": "integer", "minimum": 0 },
+              "endFrame": { "type": "integer", "minimum": 0 }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}

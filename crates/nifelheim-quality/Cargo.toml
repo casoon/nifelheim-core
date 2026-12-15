@@ -1,0 +1,28 @@
+[package]
+name = "nifelheim-quality"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Automatic quality checks for generated speech: ASR target/actual comparison, level, peak, silence, duration, retry limit, listening rating (ADR 0009)"
+
+[lints]
+workspace = true
+
+[dependencies]
+# AudioBuffer/Samples: the signal checks read decoded PCM.
+nifelheim-audio = { path = "../nifelheim-audio" }
+# Reports, limits and ratings are stored with the project and printed by the CLI.
+serde = { version = "1", features = ["derive"] }
+# Derive the rating error type.
+thiserror = "2"
+
+[dev-dependencies]
+# Reports are stored as JSON; the test proves they carry no text.
+serde_json = "1"

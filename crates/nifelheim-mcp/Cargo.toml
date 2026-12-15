@@ -1,0 +1,37 @@
+[package]
+name = "nifelheim-mcp"
+version = "0.0.1"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+documentation.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "Local MCP server over the shared nifelheim service (ADR 0015)"
+
+[lints]
+workspace = true
+
+[dependencies]
+nifelheim-api = { path = "../nifelheim-api", default-features = false, features = ["schema"] }
+nifelheim-engine = { path = "../nifelheim-engine" }
+# Official Rust MCP SDK (ADR 0015): tool macros, stdio, streamable HTTP.
+rmcp = { version = "3.13.0", default-features = false, features = ["server", "macros", "base64", "transport-io", "transport-streamable-http-server"] }
+schemars = "1.2.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "macros", "sync"] }
+
+[dev-dependencies]
+nifelheim-core = { path = "../nifelheim-core" }
+nifelheim-audio = { path = "../nifelheim-audio" }
+nifelheim-domain = { path = "../nifelheim-domain" }
+nifelheim-models = { path = "../nifelheim-models" }
+nifelheim-onml = { path = "../nifelheim-onml" }
+nifelheim-video = { path = "../nifelheim-video" }
+tempfile = "3"
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "io-util"] }

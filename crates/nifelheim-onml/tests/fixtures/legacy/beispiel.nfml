@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<book xmlns="urn:nifelheim:nfml:1" version="1.0" lang="de-DE">
+  <meta><title>Der Pakt der Erkenntnis</title></meta>
+  <roles>
+    <role id="narrator" name="Erzähler"
+          description="Ruhig, gebildet, würdevoll"/>
+    <role id="gelehrter" name="Der Gelehrte"
+          description="Nachdenklich, gereift, tiefgründig"/>
+    <role id="fremder" name="Der Fremde"
+          description="Charmant, ironisch, geheimnisvoll"/>
+  </roles>
+  <body>
+    <chapter id="c01" title="Die Versuchung">
+      <skip id="t01" type="toc" reason="navigation">Inhalt: Die Versuchung</skip>
+      <heading id="s01" speak="true">Die Versuchung</heading>
+      <pause ms="1800"/>
+      <scene id="sc01">
+        <direction id="d01">Ein nächtliches Studierzimmer.</direction>
+        <say id="s02" role="narrator" style="atmospheric">
+          Tief lag die Nacht über der Stadt.</say>
+        <pause ms="700"/>
+        <say id="s03" role="gelehrter" style="thoughtful" rate="0.9">
+          Was ist Erkenntnis, wenn sie uns nicht näher
+          zu uns selbst führt?</say>
+        <say id="s04" role="fremder" style="ironic" intensity="0.6">
+          Ihr sucht die Wahrheit? Welch ein bescheidenes Verlangen!</say>
+        <pause ms="1200"/>
+        <say id="s05" role="gelehrter" style="energetic" intensity="0.8">
+          Ich suche <em level="strong">mehr</em> als bloße Worte!</say>
+        <say id="s06" role="gelehrter" style="resigned" rate="0.85">
+          Und doch bleibt meine Seele leer.</say>
+        <pause ms="2000"/>
+      </scene>
+    </chapter>
+  </body>
+</book>
