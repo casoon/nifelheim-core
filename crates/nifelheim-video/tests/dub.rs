@@ -73,6 +73,10 @@ fn a_script_without_time_marks_names_line_and_reason() {
 
 #[tokio::test]
 async fn delivery_audio_is_as_long_as_the_video_at_the_asked_rate() {
+    // The audio export (loudness, resampling) runs through ffmpeg.
+    if !have("ffmpeg") {
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let mut p = project();
     let work = dir.path().join("w");

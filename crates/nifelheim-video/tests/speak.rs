@@ -152,7 +152,15 @@ async fn the_documented_schemas_match_what_the_code_reads_and_writes() {
         props(REQUEST_SCHEMA, &["properties", "segments", "items"]),
         keys(&full["segments"][0])
     );
-    // The result: the keys the code writes are the keys the schema lists.
+    for s in [REQUEST_SCHEMA, RESULT_SCHEMA] {
+        let v: Value = serde_json::from_str(s).unwrap();
+        assert_eq!(v["additionalProperties"], false);
+    }
+    // The result: the keys the code writes are the keys the schema lists. Producing a result
+    // runs a tempo change through ffmpeg.
+    if !have("ffmpeg") {
+        return;
+    }
     let (res, _) = speak(&request(), &FakeSynth::new(50)).await.unwrap();
     let out = serde_json::to_value(&res).unwrap();
     // `voiceApplied` is added by the CLI (video_cmd.rs), not by this crate.
@@ -169,8 +177,4 @@ async fn the_documented_schemas_match_what_the_code_reads_and_writes() {
         props(RESULT_SCHEMA, &["properties", "segments", "items"]),
         keys(overlong)
     );
-    for s in [REQUEST_SCHEMA, RESULT_SCHEMA] {
-        let v: Value = serde_json::from_str(s).unwrap();
-        assert_eq!(v["additionalProperties"], false);
-    }
 }

@@ -218,7 +218,10 @@ def main():
     if not (ROOT / ".git").exists():
         sys.exit("not a git checkout")
     dirs = a.terms_from if a.terms_from is not None else [Path(d) for d in os.environ.get("NIFELHEIM_LEAK_TERMS_FROM", "").split(os.pathsep) if d]
-    homes = {h for h in {getpass.getuser(), Path.home().name, os.environ.get("USER", "")} if len(h) >= 4}
+    # Generic accounts of CI runners and containers are no personal names; "runner" (GitHub
+    # Actions) is also an ordinary word in the code.
+    generic = {"runner", "root", "ubuntu", "admin", "user", "vscode", "codespace"}
+    homes = {h for h in {getpass.getuser(), Path.home().name, os.environ.get("USER", "")} if len(h) >= 4 and h not in generic}
     sc = Scanner(load_allow(Path(a.allow)), FIXED_TERMS + [t for t in os.environ.get("NIFELHEIM_LEAK_TERMS", "").split(",") if t] + a.term + private_names(dirs), homes, a.max_blob_kib * 1024)
     scan_worktree(sc)
     if not a.no_history:
