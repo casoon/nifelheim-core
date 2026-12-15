@@ -171,7 +171,7 @@ Rust workers can skip the framing: `nifelheim_engine::serve` runs the protocol l
 
 ### How the CLI finds and starts a worker
 
-The CLI currently starts one fixed command: `uv run --offline --frozen --project <worker-dir> python -m nifelheim_worker`, with the data directory as working directory. The worker directory is the first of these that contains a `pyproject.toml`: `NIFELHEIM_WORKER_DIR`, `<exe>/../share/nifelheim/worker`, `<data-dir>/worker`, the source checkout (debug builds only) (see `nifelheim doctor` for what was found).
+The CLI currently starts one fixed command: `uv run --offline --frozen --project <worker-dir> python -m nifelheim_worker`, with the data directory as working directory. The worker directory is the first of these that contains a `pyproject.toml`: `NIFELHEIM_WORKER_DIR`, `<exe>/../share/nifelheim/worker`, `<data-dir>/worker`, the source checkout (debug builds only) (see `nifelheim doctor` for what was found). A release binary writes its embedded worker to `<data-dir>/worker` when the first two are absent.
 
 So a non-MLX worker can be used today in two ways:
 

@@ -236,6 +236,20 @@ pub fn worker_dir(data_dir: &Path) -> Result<(PathBuf, WorkerSource), CliError> 
         .ok()
         .map(|p| p.canonicalize().unwrap_or(p));
     let source = SOURCE_WORKER_DIR.map(Path::new);
+    // A release binary without a worker next to it writes the embedded one to the data
+    // directory. Debug builds use the checkout, so they never shadow it with a copy.
+    let installed = exe.as_deref().and_then(Path::parent).is_some_and(|bin| {
+        bin.join("../share/nifelheim/worker/pyproject.toml")
+            .is_file()
+    });
+    if env.is_none() && source.is_none() && !installed {
+        crate::embedded_worker::ensure(&data_dir.join("worker")).map_err(|e| {
+            CliError::failure(
+                "io_error",
+                format!("writing the embedded worker failed: {:?}", e.kind()),
+            )
+        })?;
+    }
     resolve_worker_dir(env, exe.as_deref(), data_dir, source)
         .map(|(dir, source)| (dir.canonicalize().unwrap_or(dir), source))
         .map_err(|searched| {

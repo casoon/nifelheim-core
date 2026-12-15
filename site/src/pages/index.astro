@@ -45,8 +45,8 @@ const mcpConfig = `{
   >
     <Install
       commands={[
-        { label: 'cargo', command: 'cargo build --release --locked -p nifelheim-cli' },
-        { label: 'worker', command: 'cd workers/mlx-python && uv sync --locked' },
+        { label: 'macOS', command: "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/casoon/nifelheim-core/releases/latest/download/nifelheim-cli-installer.sh | sh" },
+        { label: 'worker', command: 'uv sync --locked --project "$(nifelheim worker path)"' },
       ]}
     />
     <div class="actions">

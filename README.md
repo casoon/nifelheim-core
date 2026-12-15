@@ -33,8 +33,8 @@ Reference: [docs/onml-reference.md](docs/onml-reference.md).
 ## Requirements
 
 - macOS on Apple Silicon (the model runtime is MLX). Nothing else is tested.
-- Rust 1.94 or newer.
 - For models: [`uv`](https://docs.astral.sh/uv/) and Python 3.13 for the worker (dependencies are locked in `workers/mlx-python/uv.lock`).
+- To build from source: Rust 1.94 or newer.
 - `ffmpeg` and `ffprobe` on `PATH` for MP3, M4A, M4B, FLAC and video.
 - For transcription: a `whisper.cpp` binary and model (optional).
 
@@ -42,32 +42,42 @@ Details: [docs/installation.md](docs/installation.md).
 
 ## Install
 
-There is no release yet; build from source.
+```bash
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/casoon/nifelheim-core/releases/latest/download/nifelheim-cli-installer.sh | sh
+```
+
+The installer checks the archive's SHA-256 and puts `nifelheim` into `~/.local/bin` (or `$XDG_BIN_HOME`), adding that directory to `PATH` if needed. `NIFELHEIM_CLI_UNMANAGED_INSTALL=<dir>` installs elsewhere without touching `PATH`. Release builds exist for macOS on Apple Silicon only.
+
+The binary carries the model worker. On first use it writes it to `<data dir>/worker`; create its Python environment once:
+
+```bash
+nifelheim worker path                                # writes the worker, prints its directory
+uv sync --locked --project "$(nifelheim worker path)"
+nifelheim doctor                                     # uv, Python, worker, ffmpeg, whisper-cli, RAM, data directory, terms, models
+nifelheim completions zsh > ~/.zfunc/_nifelheim      # also bash, fish, elvish, powershell
+```
+
+A new version replaces the written worker files and keeps the environment; `nifelheim doctor` says when `uv sync` is needed again.
+
+### Build from source
 
 ```bash
 cargo build --release --locked -p nifelheim-cli      # binary: <target dir>/release/nifelheim
 cd workers/mlx-python && uv sync --locked            # worker environment
 ```
 
-Check the setup and generate shell completions:
-
-```bash
-nifelheim doctor                                     # uv, Python, worker, ffmpeg, whisper-cli, RAM, data directory, terms, models
-nifelheim completions zsh > ~/.zfunc/_nifelheim      # also bash, fish, elvish, powershell
-```
-
-The worker project is looked up in this order: `NIFELHEIM_WORKER_DIR`, `<executable dir>/../share/nifelheim/worker`, `<data dir>/worker`, the source checkout (debug builds only). The data directory (database, models, voices, projects) defaults to `~/Library/Application Support/nifelheim`; change it with `--data-dir` or `NIFELHEIM_DATA_DIR`.
+The worker project is looked up in this order: `NIFELHEIM_WORKER_DIR`, `<executable dir>/../share/nifelheim/worker`, `<data dir>/worker`, the source checkout (debug builds only). A release binary that finds none of the first two writes its embedded worker to `<data dir>/worker`; a worker project you placed there yourself is never overwritten. The data directory (database, models, voices, projects) defaults to `~/Library/Application Support/nifelheim`; change it with `--data-dir` or `NIFELHEIM_DATA_DIR`.
 
 ### Verify the download
 
-Release archives are built only by the release workflow of `casoon/nifelheim-core`, never on a developer machine. Each archive holds `bin/nifelheim` and the worker under `share/nifelheim/worker`, where the CLI finds it. Check the hash and the signed build provenance:
+Release files are built only by the release workflow of `casoon/nifelheim-core`, never on a developer machine. Check the hash and the signed build provenance:
 
 ```bash
-shasum -a 256 -c nifelheim-<tag>-aarch64-apple-darwin.tar.gz.sha256
-gh attestation verify nifelheim-<tag>-aarch64-apple-darwin.tar.gz --repo casoon/nifelheim-core
+shasum -a 256 -c nifelheim-cli-aarch64-apple-darwin.tar.gz.sha256
+gh attestation verify nifelheim-cli-aarch64-apple-darwin.tar.gz --repo casoon/nifelheim-core
 ```
 
-`SHA256SUMS` in the release lists the hashes of all archives.
+`sha256.sum` in the release lists the hashes of all files; the installer and the SBOM (`nifelheim-cli.cdx.xml`) carry the same attestation.
 
 ## Quickstart
 
@@ -180,7 +190,7 @@ Options go into `args`, for example `"--data-dir", "/path/to/data"`, `"--allow-r
 
 ## Status
 
-Pre-release. There is no release and no stable API: crates, CLI, REST, MCP, file formats and the worker protocol can change. Listening quality and performance on real models are not generally measured; the documentation says where something was not checked with a real model.
+Pre-release. There is no stable API yet: crates, CLI, REST, MCP, file formats and the worker protocol can change. Listening quality and performance on real models are not generally measured; the documentation says where something was not checked with a real model.
 
 ## Development
 
