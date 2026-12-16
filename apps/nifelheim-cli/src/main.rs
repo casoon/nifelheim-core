@@ -6,6 +6,7 @@
 mod audiobook_cmd;
 mod bench_cmd;
 mod cast_cmd;
+mod check_cmd;
 mod cli;
 mod convert_cmd;
 mod ctx;
@@ -52,6 +53,16 @@ async fn run(cli: Cli) -> Result<(), CliError> {
     if let Command::Quality(c) = cli.command {
         return quality_cmd::run(c, cli.json);
     }
+    // The checks of single files need no data directory and no core.
+    if matches!(
+        &cli.command,
+        Command::Check(cli::CheckCommand::Onml(_) | cli::CheckCommand::Audio(_))
+    ) {
+        let Command::Check(c) = cli.command else {
+            unreachable!("matched above")
+        };
+        return check_cmd::standalone(c, cli.json);
+    }
     if let Command::Completions(a) = &cli.command {
         let mut cmd = <Cli as clap::CommandFactory>::command();
         let mut script = Vec::new();
@@ -86,6 +97,7 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         Command::Pronunciation(c) => pronunciation_cmd::run(&ctx, c).await,
         Command::Cast(a) => cast_cmd::run(&ctx, a).await,
         Command::Audiobook(c) => audiobook_cmd::run(&ctx, c).await,
+        Command::Check(c) => check_cmd::run(&ctx, c).await,
         Command::Production(c) => production_cmd::run(&ctx, c).await,
         Command::Dialog(c) => dialog_cmd::run(&ctx, c).await,
         Command::Convert(c) => convert_cmd::run(&ctx, c).await,

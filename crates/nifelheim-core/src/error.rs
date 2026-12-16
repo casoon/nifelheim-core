@@ -99,6 +99,13 @@ pub enum CoreError {
     /// The standard export refuses unchecked, outdated or faulty segments (AUD-05).
     #[error("export blocked by {} segment(s)", .0.len())]
     ExportBlocked(Vec<Blocker>),
+    /// The book check found errors that nobody released (ADR 0028). Finding keys only
+    /// (`<rule>@<scope>`), at most 50.
+    #[error("{} check finding(s) block the export", .0.len())]
+    CheckBlocked(Vec<String>),
+    /// A check profile file is unusable; the reason is the profile error code.
+    #[error("check profile: {0}")]
+    CheckProfile(&'static str),
     #[error(transparent)]
     Transcribe(#[from] TranscribeError),
     /// An agent tried to change approved parts that are locked (ADR 0021). Ids only, at most
@@ -177,6 +184,8 @@ impl CoreError {
             Self::NoticeRequired(_) => "notice_required".into(),
             Self::PlanBlocked(_) => "plan_findings".into(),
             Self::ExportBlocked(_) => "export_blocked".into(),
+            Self::CheckBlocked(_) => "check_blocked".into(),
+            Self::CheckProfile(code) => (*code).into(),
             Self::Transcribe(e) => e.code().to_owned(),
             Self::TermsNotAccepted => "terms_not_accepted".into(),
             Self::VoiceBlocked(b) => format!("voice_blocked_{}", b.code()),

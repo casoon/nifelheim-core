@@ -13,8 +13,9 @@ Models are versioned separately from projects and are interchangeable. The catal
 | `qwen3-tts-1.7b-customvoice-bf16` | `mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16` | `52f4770fd9726457eae3d3b6aa92047a25a10776` |
 | `fish-audio-drama-3-4bit` | `mlx-community/fish-audio-drama-3-4bit` | `2b0c8028998533972e77359cce56b8bf1c5d6d4a` |
 | `fun-cosyvoice3-0.5b-fp16` | `mlx-community/Fun-CosyVoice3-0.5B-2512-fp16`, component `mlx-community/S3TokenizerV3` | `18ccb7fbd7246e8cd3420d02f5dd28595cc0fcd9`, `b143914b3e912278104824da706edc9c2d317c4e` |
+| `whisper-large-v3-turbo` | `ggerganov/whisper.cpp` (file `ggml-large-v3-turbo.bin`) | `5359861c739e955e79d9a303bcbc70fb988958b1` |
 
-The first five and `fun-cosyvoice3-0.5b-fp16` carry the licence Apache-2.0 according to the model card (for CosyVoice the card of the base model `FunAudioLLM/Fun-CosyVoice3-0.5B-2512`); the information is provisional and not a legal review. `fish-audio-drama-3-4bit` has the commercial status `conditional` (Fish Audio Community License 1.0, conditions in `license.notice` and in [MODELS.md](../MODELS.md)). Whether a model runs on this machine depends on the currently available memory (`nifelheim models list`, `nifelheim resources`).
+The first five and `fun-cosyvoice3-0.5b-fp16` carry the licence Apache-2.0 according to the model card (for CosyVoice the card of the base model `FunAudioLLM/Fun-CosyVoice3-0.5B-2512`); the information is provisional and not a legal review. `fish-audio-drama-3-4bit` has the commercial status `conditional` (Fish Audio Community License 1.0, conditions in `license.notice` and in [MODELS.md](../MODELS.md)). `whisper-large-v3-turbo` is a speech recognizer (capability `asr`, licence MIT) for the transcript comparison; it runs with the system `whisper-cli`, not in the worker. Whether a model runs on this machine depends on the currently available memory (`nifelheim models list`, `nifelheim resources`).
 
 ## Commands
 

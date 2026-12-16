@@ -10,6 +10,7 @@ The documentation matches the code of this repository. Statements about listenin
 | [operating-modes.md](operating-modes.md) | *Automatik* (automatic) and *Bearbeiten* (edit) in the core and the CLI |
 | [onml-reference.md](onml-reference.md) | ONML 1.0 (generated from the schema) |
 | [typst-import.md](typst-import.md) | Reading Typst manuscripts, the `nifelheim` function set, findings |
+| [check.md](check.md) | `nifelheim check`: thresholds as data, rules, export gate, release |
 | [cli-reference.md](cli-reference.md) | `nifelheim` (generated from `--help`) |
 | [rest-reference.md](rest-reference.md) | Local REST interface |
 | [mcp-reference.md](mcp-reference.md) | Local MCP server |

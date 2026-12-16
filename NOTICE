@@ -46,6 +46,7 @@ The models are not distributed with the source code; the user installs them
   fish-audio-drama-3-4bit          fish-audio-drama-3-4bit                             2b0c8028998533972e77359cce56b8bf1c5d6d4a
   fun-cosyvoice3-0.5b-fp16         Fun-CosyVoice3-0.5B-2512-fp16                       18ccb7fbd7246e8cd3420d02f5dd28595cc0fcd9
     component speech_tokenizer/    S3TokenizerV3                                       b143914b3e912278104824da706edc9c2d317c4e
+  whisper-large-v3-turbo           ggerganov/whisper.cpp: ggml-large-v3-turbo.bin (MIT)  5359861c739e955e79d9a303bcbc70fb988958b1
 
 Origin checkpoints (according to research of 2026-12-10, a snapshot):
 

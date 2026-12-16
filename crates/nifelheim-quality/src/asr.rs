@@ -4,7 +4,10 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::report::{Finding, FindingCode};
+use crate::{
+    check::CheckFinding,
+    report::{Finding, FindingCode},
+};
 
 /// Maximum words per side; longer texts are compared in their first words only and reported
 /// by the caller as segments that should be split.
@@ -20,6 +23,13 @@ pub struct AsrLimits {
     /// Longest n-gram searched for immediate repetition.
     pub max_repeat_ngram: usize,
     /// Word error rate above which the transcript is called a mismatch.
+    ///
+    /// Basis of the default 0.35: whisper.cpp `large-v3-turbo` on 50 real renders (25 German
+    /// sentences of 4 to 13 words, two takes each, Qwen3-TTS 1.7B Base 8bit): median WER 0, no
+    /// genuine speech error, maximum 0.27, caused by the recognizer writing numerals as digits
+    /// ("acht Uhr zwölf" as "8.12"). Omissions of two or more words are caught by
+    /// `min_omitted_words` before this limit matters; it is the net for scattered errors. Numerals
+    /// no longer count against it: [`normalize_words`] brings number words and digits together.
     pub max_wer: f64,
 }
 
@@ -62,21 +72,47 @@ pub struct AsrComparison {
     pub repetitions: Vec<Repetition>,
 }
 
-/// Lowercased words: letters and digits are kept, everything else separates.
-pub fn normalize_words(text: &str) -> Vec<String> {
+/// Lowercased words as they are written: letters and digits are kept, everything else
+/// separates. A dot inside a number that groups thousands ("1.000") does not separate.
+pub(crate) fn words(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
     let mut words = Vec::new();
     let mut cur = String::new();
-    for c in text.chars() {
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
         if c.is_alphanumeric() {
             cur.extend(c.to_lowercase());
-        } else if !cur.is_empty() {
-            words.push(std::mem::take(&mut cur));
+        } else {
+            let thousands = c == '.'
+                && (1..=3).contains(&cur.len())
+                && cur.chars().all(|d| d.is_ascii_digit())
+                && chars
+                    .get(i + 1..i + 4)
+                    .is_some_and(|g| g.iter().all(char::is_ascii_digit))
+                && !chars.get(i + 4).is_some_and(char::is_ascii_digit);
+            if !thousands && !cur.is_empty() {
+                words.push(std::mem::take(&mut cur));
+            }
         }
+        i += 1;
     }
     if !cur.is_empty() {
         words.push(cur);
     }
     words
+}
+
+/// Number of words of `text` as written.
+pub fn count_words(text: &str) -> usize {
+    words(text).len()
+}
+
+/// The words of `text` for comparison: lowercased, and German number words and digit forms
+/// brought to one form (0 to 9999, times such as "8.12" or "acht Uhr zwölf"; see
+/// [`crate::numerals`]).
+pub fn normalize_words(text: &str) -> Vec<String> {
+    crate::numerals::canonical(words(text))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -225,6 +261,39 @@ pub fn compare_text(target: &str, transcript: &str, limits: &AsrLimits) -> AsrCo
 }
 
 impl AsrComparison {
+    /// The findings as book check findings of one segment: `Q-01` omitted words (value: words,
+    /// limit: the run length that counts), `Q-02` repetitions (value: number of runs), `Q-03`
+    /// word error rate over its limit. One finding per rule.
+    pub fn check_findings(&self, segment: &str, limits: &AsrLimits) -> Vec<CheckFinding> {
+        let mut out = Vec::new();
+        if !self.omissions.is_empty() {
+            let words: usize = self.omissions.iter().map(|o| o.words).sum();
+            out.push(CheckFinding::transcript(
+                "Q-01",
+                segment,
+                words as f64,
+                limits.min_omitted_words as f64,
+            ));
+        }
+        if !self.repetitions.is_empty() {
+            out.push(CheckFinding::transcript(
+                "Q-02",
+                segment,
+                self.repetitions.len() as f64,
+                1.0,
+            ));
+        }
+        if self.wer > limits.max_wer {
+            out.push(CheckFinding::transcript(
+                "Q-03",
+                segment,
+                self.wer,
+                limits.max_wer,
+            ));
+        }
+        out
+    }
+
     /// Findings of this comparison under `limits`.
     pub fn findings(&self, limits: &AsrLimits) -> Vec<Finding> {
         let mut out: Vec<Finding> = self
@@ -320,6 +389,76 @@ mod tests {
         let c = cmp("Heute scheint die Sonne über dem See.");
         let f = c.findings(&AsrLimits::default());
         assert!(f.iter().any(|f| f.code == FindingCode::TranscriptMismatch));
+    }
+
+    #[test]
+    fn digits_and_number_words_are_the_same_words() {
+        let l = AsrLimits::default();
+        let pairs = [
+            (
+                "Es war acht Uhr zwölf, als er ging.",
+                "Es war 8.12 Uhr, als er ging.",
+            ),
+            (
+                "Es war acht Uhr zwölf, als er ging.",
+                "Es war 8:12, als er ging.",
+            ),
+            ("Dreiundzwanzig Schüler warteten.", "23 Schüler warteten."),
+            (
+                "Das kostet eintausendzweihundert Euro.",
+                "Das kostet 1.200 Euro.",
+            ),
+            (
+                "Im Jahr neunzehnhundertachtzig begann es.",
+                "Im Jahr 1980 begann es.",
+            ),
+            ("Um acht Uhr fünf kam der Zug.", "Um 8.05 Uhr kam der Zug."),
+            ("Es waren hundert Mann.", "Es waren 100 Mann."),
+        ];
+        for (target, heard) in pairs {
+            let c = compare_text(target, heard, &l);
+            assert_eq!(c.wer, 0.0, "{target} / {heard}");
+            assert!(c.findings(&l).is_empty());
+        }
+        // A wrong number is still a deviation.
+        let c = compare_text("Es war acht Uhr zwölf.", "Es war 8.13 Uhr.", &l);
+        assert!(c.wer > 0.0);
+        // The article "ein" stays a word.
+        assert_ne!(normalize_words("ein Mann"), normalize_words("zwei Mann"));
+    }
+
+    #[test]
+    fn the_numeral_case_that_gave_wer_0_27_is_clean() {
+        // 11 words with one numeral pair: it counted as two errors before.
+        let target = "Der Zug fuhr pünktlich um acht Uhr zwölf aus dem Bahnhof ab";
+        let heard = "Der Zug fuhr pünktlich um 8.12 Uhr aus dem Bahnhof ab";
+        assert_eq!(compare_text(target, heard, &AsrLimits::default()).wer, 0.0);
+    }
+
+    #[test]
+    fn check_findings_name_rules_segment_value_and_limit_without_text() {
+        let l = AsrLimits::default();
+        let c = cmp("Der alte Mann ging und sang leise.");
+        let f = c.check_findings("s7", &l);
+        // Five of twelve words missing: an omission, and a word error rate over the limit.
+        let ids: Vec<_> = f.iter().map(|f| f.rule.as_str()).collect();
+        assert_eq!(ids, ["Q-01", "Q-03"]);
+        let q1 = &f[0];
+        assert_eq!(
+            (q1.scope.as_str(), q1.value, q1.limit),
+            ("segment:s7", Some(5.0), Some(2.0))
+        );
+        assert!(q1.blocks());
+        let c =
+            cmp("Der alte Mann ging langsam durch den dunklen Wald und sang leise und sang leise.");
+        assert_eq!(c.check_findings("s7", &l)[0].rule, "Q-02");
+        let c = compare_text("Heute scheint die Sonne.", "Gestern regnete es sehr.", &l);
+        assert!(c.check_findings("s8", &l).iter().any(|f| f.rule == "Q-03"));
+        assert!(
+            compare_text("Ein Satz hier jetzt.", "Ein Satz hier jetzt.", &l)
+                .check_findings("s9", &l)
+                .is_empty()
+        );
     }
 
     #[test]

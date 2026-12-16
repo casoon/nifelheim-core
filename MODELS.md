@@ -13,6 +13,8 @@ Every model in the catalogue has a manifest in `crates/nifelheim-models/manifest
 
 Fun-CosyVoice 3 is `fun-cosyvoice3-0.5b-fp16`, the mlx-community conversion `mlx-community/Fun-CosyVoice3-0.5B-2512-fp16`. Apache 2.0 is stated on the model card of the base model `FunAudioLLM/Fun-CosyVoice3-0.5B-2512` (revision `29e01c4e8d000f4bcd70751be16fa94bf3d85a18`, checked 2026-12-16). The mlx-community card names no licence, and neither does the card of its speech tokenizer `mlx-community/S3TokenizerV3`, which the manifest installs as the component `speech_tokenizer/`; both are treated as conversions under the base licence. The model speaks only with a cloned voice (reference recording with transcript) and takes ONML styles as a delivery instruction.
 
+Speech recognition for the transcript comparison uses `whisper-large-v3-turbo` ([ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp), OpenAI Whisper weights, MIT). It produces no speech.
+
 For all models: cloning an identifiable real voice requires consent or another legal right (see [NOTICE](NOTICE), section 5).
 
 ## Fish Audio Drama 3: conditionally allowed

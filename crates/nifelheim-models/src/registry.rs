@@ -1,6 +1,6 @@
 use crate::{error::ModelError, manifest::Manifest};
 
-const BUILTIN: [&str; 7] = [
+const BUILTIN: [&str; 8] = [
     include_str!("../manifests/voxcpm2-8bit.json"),
     include_str!("../manifests/voxcpm2-bf16.json"),
     include_str!("../manifests/qwen3-tts-1.7b-base-8bit.json"),
@@ -8,6 +8,7 @@ const BUILTIN: [&str; 7] = [
     include_str!("../manifests/qwen3-tts-1.7b-customvoice-bf16.json"),
     include_str!("../manifests/fish-audio-drama-3-4bit.json"),
     include_str!("../manifests/fun-cosyvoice3-0.5b-fp16.json"),
+    include_str!("../manifests/whisper-large-v3-turbo.json"),
 ];
 
 /// Catalog of known model manifests.
@@ -58,7 +59,7 @@ mod tests {
     #[test]
     fn builtin_catalog() {
         let r = Registry::builtin();
-        assert_eq!(r.list().len(), 7);
+        assert_eq!(r.list().len(), 8);
         let peaks: Vec<_> = r
             .list()
             .iter()
@@ -74,12 +75,29 @@ mod tests {
                 ("qwen3-tts-1.7b-customvoice-bf16", 8900),
                 ("fish-audio-drama-3-4bit", 26402),
                 ("fun-cosyvoice3-0.5b-fp16", 4606),
+                ("whisper-large-v3-turbo", 2000),
             ]
         );
         let cv = r.get("qwen3-tts-1.7b-customvoice-bf16").unwrap();
         assert_eq!(cv.variant, ModelVariant::CustomVoice);
         assert_eq!(cv.revision, "52f4770fd9726457eae3d3b6aa92047a25a10776");
         assert!(matches!(r.get("nope"), Err(ModelError::UnknownModel)));
+    }
+
+    #[test]
+    fn whisper_manifest_is_a_pinned_recognizer_only() {
+        use nifelheim_domain::Capability;
+        let w = Registry::builtin()
+            .get("whisper-large-v3-turbo")
+            .unwrap()
+            .clone();
+        assert_eq!(w.capabilities, vec![Capability::Asr]);
+        assert_eq!(w.source_repo, "ggerganov/whisper.cpp");
+        assert_eq!(w.files.len(), 1);
+        assert_eq!(
+            w.files[0].sha256.as_deref(),
+            Some("1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69")
+        );
     }
 
     #[test]

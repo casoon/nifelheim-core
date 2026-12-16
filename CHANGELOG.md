@@ -7,6 +7,10 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Changed
 
+- **Quality:** the transcript comparison treats German number words and digits as the same words (0 to 9999, "acht Uhr zwölf" and "8.12", "dreiundzwanzig" and "23"), so a recognizer writing numerals no longer counts as word errors.
+
+- **CLI:** `audiobook render` and `dialog render` with `--quality-check` and without `--asr-model` (and `check book --asr`) use the installed, hash-verified catalogue recognizer `whisper-large-v3-turbo`. The output says whether the transcript comparison ran (`asr` in `--json`; a "transcript check skipped" line when no recognizer is installed).
+
 - **Release:** releases are built with dist: one archive `nifelheim-cli-aarch64-apple-darwin.tar.gz` with the binary, `nifelheim-cli-installer.sh`, an SBOM (`nifelheim-cli.cdx.xml`), `sha256.sum` instead of `SHA256SUMS`, and a signed build provenance for every file. The archive no longer has a `share/nifelheim/worker` directory; the worker is embedded in the binary.
 
 - **Models:** on macOS the memory check counts what the system hands back on demand: the largest of the `sysinfo` reading, `vm_stat` (free, inactive, speculative, purgeable) and the kernel's available share (`kern.memorystatus_level`). Before, a full file cache (for example right after verifying a large model) made a model look blocked although enough memory was free.
@@ -28,6 +32,10 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Added
 
+- **Models:** catalogue entry `whisper-large-v3-turbo` (whisper.cpp ggml file, MIT, capability `asr`) with pinned revision and SHA-256; `models install` and `models verify` handle it like the speech models.
+- **Check:** `nifelheim check book|onml|audio` measures a book, an ONML file or a WAV against a check profile: ONML rules, pause, tempo, dynamics, level, melody and pace rules over the audio, and with `--asr` every segment against its text. Reports carry rule ids and numbers, never text; voice distance is reported as skipped. Details: [docs/check.md](docs/check.md).
+- **Check:** thresholds are one versioned profile file with provenance per value and sections for `reading` and `drama`, overridden by `<project>/check-profile.json` and `--profile`.
+- **Audiobook:** the export runs the book check first; unreleased errors stop it (`check_blocked`), warnings do not. A person releases single findings with `check release`; `--override-reason` still covers everything.
 - **Models:** catalogue entry `fun-cosyvoice3-0.5b-fp16`, Fun-CosyVoice 3 0.5B (Apache 2.0) with voice cloning and `style_prompt`: the worker clones from the reference recording and its transcript and turns every ONML standard style into a delivery instruction. Licence and caveats: [MODELS.md](MODELS.md).
 - **Models:** manifests can name `components`, files from a further repository with their own pinned revision, checksums and licence, installed under a folder of the model directory; `models install`, `import-hf-cache` and `verify` include them. Details: [docs/model-management.md](docs/model-management.md#components).
 - **Models:** catalogue entry `qwen3-tts-1.7b-base-bf16`, Qwen3-TTS 1.7B Base in bf16 with voice cloning (mlx-community conversion, pinned revision and SHA-256 for every file).

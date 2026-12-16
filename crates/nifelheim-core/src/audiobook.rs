@@ -59,6 +59,11 @@ pub use anomalies::{
     Anomaly, AnomalyKind, AnomalyParams, SegmentInput, SegmentStats, Severity as AnomalySeverity,
     detect as detect_anomalies, segment_stats,
 };
+mod check;
+pub use check::{
+    CHECK_PROFILE_FILE, CHECK_RELEASES_FILE, CheckRelease, CheckReport, CheckRequest, ProfileInfo,
+    TranscriptStatus,
+};
 mod peaks;
 pub use peaks::{SegmentPeaks, SegmentPeaksEntry, VersionLength};
 
@@ -205,6 +210,9 @@ pub struct ExportRequest {
     pub replace_existing: bool,
     /// Export despite open blockers, with this reason; logged (`AUD-05`).
     pub override_reason: Option<String>,
+    /// Check profile overlays (file contents) for the export's book check, applied after the
+    /// project's `check-profile.json` (ADR 0028).
+    pub check_overlays: Vec<String>,
 }
 
 /// The disclosure written into the comment tag, the time map and the report.
@@ -235,6 +243,7 @@ impl Default for ExportRequest {
             out_dir: None,
             replace_existing: false,
             override_reason: None,
+            check_overlays: Vec::new(),
         }
     }
 }
@@ -265,6 +274,9 @@ pub struct ExportReport {
     pub files: Vec<ExportedFile>,
     /// Blockers that were overridden, with the reason.
     pub overridden: Vec<Blocker>,
+    /// Check findings (`<rule>@<scope>`) that were overridden with the same reason.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub overridden_checks: Vec<String>,
     pub override_reason: Option<String>,
     /// The voice is marked as AI generated in the tags and the time map.
     pub ai_disclosure: bool,
@@ -1048,8 +1060,13 @@ impl<E: Engine + 'static> Core<E> {
         let root = self.open_project(project).await?.root;
         let source = SourceRef::of(doc);
         let sound = self.sound_plan(project, &plan).await?;
+        let gate =
+            check::Gate::for_export(self, project, &plan, &root, &request.check_overlays).await?;
+        let doc = doc.clone();
         tokio::task::spawn_blocking(move || {
-            export_blocking(&root, &plan, book, request, dest, source, sound)
+            export_blocking(
+                &root, &plan, &doc, &gate, book, request, dest, source, sound,
+            )
         })
         .await
         .map_err(blocking_err)?
@@ -1681,9 +1698,12 @@ pub fn is_bcp47(tag: &str) -> bool {
     i == parts.len()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn export_blocking(
     root: &Path,
     plan: &RenderPlan,
+    doc: &Document,
+    gate: &check::Gate,
     book: BookMeta,
     request: ExportRequest,
     dest: Dest,
@@ -1728,19 +1748,26 @@ fn export_blocking(
     };
     // Pass 0: loudness per leveling group over the whole book; every group gets one gain to
     // the target, the limiter holds the ceiling (ADR 0027).
-    let levels = measure_groups(plan, &store, (rate, channels), &sound)?;
-    sound.ceiling_dbfs = request.target.true_peak_ceiling_dbtp;
-    sound.gains = levels
-        .iter()
-        .map(|(g, l)| {
-            let gain = l
-                .integrated_lufs
-                .filter(|i| i.is_finite())
-                .map_or(0.0, |i| request.target.integrated_lufs - i)
-                .clamp(-MAX_ROLE_GAIN_DB, MAX_ROLE_GAIN_DB);
-            (g.clone(), gain)
-        })
-        .collect();
+    let levels = set_role_gains(plan, &store, (rate, channels), &mut sound, &request.target)?;
+    // The book check (ADR 0028): errors nobody released stop the export before anything is
+    // written; the same override reason that covers blockers covers them.
+    let open = check::export_gate(plan, doc, gate, &store, &sound, &request)?;
+    let mut overridden_checks = Vec::new();
+    if !open.is_empty() {
+        let reason = request
+            .override_reason
+            .clone()
+            .filter(|r| !r.trim().is_empty())
+            .ok_or_else(|| check::blocked_error(open.clone()))?;
+        store.log_override(
+            &reason,
+            open.iter()
+                .map(|k| ("check".to_owned(), k.clone()))
+                .collect(),
+        )?;
+        override_reason = Some(reason);
+        overridden_checks = open;
+    }
     let mut limited: BTreeMap<String, u64> = BTreeMap::new();
     let gap_frames = |chapter: &str| -> u64 {
         plan.node(&format!("silence:{chapter}:gap"))
@@ -1987,6 +2014,7 @@ fn export_blocking(
             Vec::new()
         },
         override_reason,
+        overridden_checks,
         ai_disclosure: book.comment.is_some(),
         resampled_segments: resampled_segments(plan, &store, (rate, channels)),
         role_levels: levels
@@ -2016,6 +2044,31 @@ fn export_blocking(
         export.out_dir = Some(dir);
     }
     Ok(export)
+}
+
+/// Measures the leveling groups of `plan` and sets one gain per group to `target` and the
+/// limiter ceiling (ADR 0027). Returns the measured loudness per group.
+fn set_role_gains(
+    plan: &RenderPlan,
+    store: &SegmentStore,
+    format: (u32, u16),
+    sound: &mut SoundPlan,
+    target: &LoudnessTarget,
+) -> Result<BTreeMap<String, nifelheim_audio::Loudness>, CoreError> {
+    let levels = measure_groups(plan, store, format, sound)?;
+    sound.ceiling_dbfs = target.true_peak_ceiling_dbtp;
+    sound.gains = levels
+        .iter()
+        .map(|(g, l)| {
+            let gain = l
+                .integrated_lufs
+                .filter(|i| i.is_finite())
+                .map_or(0.0, |i| target.integrated_lufs - i)
+                .clamp(-MAX_ROLE_GAIN_DB, MAX_ROLE_GAIN_DB);
+            (g.clone(), gain)
+        })
+        .collect();
+    Ok(levels)
 }
 
 fn silence_buffer(frames: u64, rate: u32, channels: u16) -> AudioBuffer {
