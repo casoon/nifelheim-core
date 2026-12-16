@@ -24,6 +24,13 @@ The worker depends on mlx-audio 0.6.10 (MIT, Copyright 2024 Prince Canuma) and i
 dist/third-party-licenses.md (generated). Weak copyleft according to the metadata: certifi and tqdm
 (MPL-2.0, file-level).
 
+The worker contains model code for Fun-CosyVoice 3 taken from mlx-audio-plus 0.1.8
+(workers/mlx-python/src/nifelheim_worker/cosyvoice3, MIT, Copyright Anthony DePasquale and
+Copyright 2024 Prince Canuma). mlx-audio-plus ported it to MLX from FunAudioLLM/CosyVoice
+(Apache-2.0), resemble-ai/chatterbox (MIT, Copyright 2025 Resemble AI: mel spectrogram and CAM++
+speaker encoder) and xingchensong/S3Tokenizer (Apache-2.0: speech tokenizer). The licence texts are in
+the licenses/ folder next to the code; the changes are listed in its __init__.py.
+
 
 3. Models, tokenizers, revisions
 
@@ -37,22 +44,29 @@ The models are not distributed with the source code; the user installs them
   qwen3-tts-1.7b-base-8bit         Qwen3-TTS-12Hz-1.7B-Base-8bit                       e7dd0585652209fa0d7783659aad4e8a324de11c
   qwen3-tts-1.7b-customvoice-bf16  Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16                52f4770fd9726457eae3d3b6aa92047a25a10776
   fish-audio-drama-3-4bit          fish-audio-drama-3-4bit                             2b0c8028998533972e77359cce56b8bf1c5d6d4a
+  fun-cosyvoice3-0.5b-fp16         Fun-CosyVoice3-0.5B-2512-fp16                       18ccb7fbd7246e8cd3420d02f5dd28595cc0fcd9
+    component speech_tokenizer/    S3TokenizerV3                                       b143914b3e912278104824da706edc9c2d317c4e
 
 Origin checkpoints (according to research of 2026-12-10, a snapshot):
 
   openbmb/VoxCPM2                        7936080b41163874f38610f46f438e2c0757f9fd   Apache-2.0
   Qwen/Qwen3-TTS-12Hz-1.7B-Base          fd4b254389122332181a7c3db7f27e918eec64e3   Apache-2.0
   Qwen/Qwen3-TTS-Tokenizer-12Hz          7dd38ad4e9bad454aae9cd937d0cd577604fe229   Apache-2.0
+  FunAudioLLM/Fun-CosyVoice3-0.5B-2512   29e01c4e8d000f4bcd70751be16fa94bf3d85a18   Apache-2.0 (2026-12-16)
   Origin revision of Qwen3-TTS 1.7B CustomVoice: not determined
 
 Tokenizers: the Qwen3 conversions contain the tokenizer files (speech_tokenizer/, vocab.json, merges.txt)
-in the same repository; the VoxCPM2 conversions contain tokenizer.json. The tokenizer licence is documented
-only for the original Qwen repository (Apache-2.0), not for each conversion.
+in the same repository; the VoxCPM2 conversions contain tokenizer.json. The Fun-CosyVoice 3 conversion
+contains its text tokenizer; its speech tokenizer is the separate repository mlx-community/S3TokenizerV3,
+installed as a manifest component. The tokenizer licence is documented only for the original Qwen and
+FunAudioLLM repositories (Apache-2.0), not for each conversion.
 
 Notes from the authors: the README of OpenBMB/VoxCPM prohibits voice cloning for impersonation, fraud and
 disinformation and recommends labelling AI-generated content; its legal effect is unknown. The Hugging Face
 repositories contain no LICENSE file; the Apache-2.0 text comes from the GitHub repositories
-(OpenBMB/VoxCPM, QwenLM/Qwen3-TTS), which have no NOTICE file.
+(OpenBMB/VoxCPM, QwenLM/Qwen3-TTS, FunAudioLLM/CosyVoice), which have no NOTICE file. The mlx-community
+cards of Fun-CosyVoice3-0.5B-2512-fp16 and S3TokenizerV3 name no licence; both are treated as conversions
+under the Apache-2.0 of the base model.
 
 Fish Audio Drama 3 is not Apache-2.0: it is licensed under the Fish Audio Community License 1.0,
 whose LICENSE and NOTICE files are part of the installed snapshot. Its conditions (revenue limit,

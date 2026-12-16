@@ -22,8 +22,9 @@ macro_rules! worker_file {
     };
 }
 
-/// Every file the worker needs at run time, relative to the worker directory. A test checks
-/// the list against `workers/mlx-python/src`.
+/// Every file the worker needs at run time, relative to the worker directory, including the
+/// licence texts of the model code it carries. A test checks the list against
+/// `workers/mlx-python/src`.
 const FILES: &[(&str, &str)] = &[
     worker_file!(".python-version"),
     worker_file!("pyproject.toml"),
@@ -31,6 +32,27 @@ const FILES: &[(&str, &str)] = &[
     worker_file!("src/nifelheim_worker/__init__.py"),
     worker_file!("src/nifelheim_worker/__main__.py"),
     worker_file!("src/nifelheim_worker/backend.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/__init__.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/config.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/convolution.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/dit.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/flow.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/hifigan.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/licenses/chatterbox.txt"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/licenses/cosyvoice.txt"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/licenses/mlx-audio-plus.txt"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/licenses/s3tokenizer.txt"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/llm.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/mel.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/model.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/s3tokenizer/__init__.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/s3tokenizer/model.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/s3tokenizer/model_v2.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/s3tokenizer/model_v3.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/s3tokenizer/utils.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/speaker_encoder.py"),
+    worker_file!("src/nifelheim_worker/cosyvoice3/xvector.py"),
     worker_file!("src/nifelheim_worker/drama3.py"),
     worker_file!("src/nifelheim_worker/errors.py"),
     worker_file!("src/nifelheim_worker/manifests.py"),
@@ -88,15 +110,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_list_covers_every_worker_module() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../workers/mlx-python/src/nifelheim_worker");
-        let mut on_disk: Vec<String> = fs::read_dir(src)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().into_string().unwrap())
-            .filter(|n| n.ends_with(".py"))
-            .map(|n| format!("src/nifelheim_worker/{n}"))
-            .collect();
+    fn the_list_covers_every_worker_file() {
+        fn walk(dir: &Path, base: &Path, out: &mut Vec<String>) {
+            for entry in fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                let name = path.file_name().unwrap().to_string_lossy().into_owned();
+                if path.is_dir() {
+                    if name != "__pycache__" {
+                        walk(&path, base, out);
+                    }
+                } else if !name.starts_with('.') {
+                    let rel = path.strip_prefix(base).unwrap().to_string_lossy();
+                    out.push(rel.replace('\\', "/"));
+                }
+            }
+        }
+        let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../workers/mlx-python");
+        let mut on_disk = Vec::new();
+        walk(&base.join("src/nifelheim_worker"), &base, &mut on_disk);
         on_disk.sort();
         let mut listed: Vec<String> = FILES
             .iter()

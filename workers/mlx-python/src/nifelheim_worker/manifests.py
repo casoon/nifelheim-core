@@ -15,6 +15,15 @@ DEFAULT_MANIFEST_DIR = (
 
 
 @dataclass(frozen=True)
+class Component:
+    """Files from a second repository, under `mount/` in the model directory."""
+
+    mount: str
+    source_repo: str
+    revision: str
+
+
+@dataclass(frozen=True)
 class ModelEntry:
     source_repo: str
     variant: str
@@ -22,6 +31,7 @@ class ModelEntry:
     capabilities: tuple[str, ...]
     # Built-in speaker ids of the manifest `fixed_voices` (ADR 0020), empty for other models.
     fixed_voices: tuple[str, ...] = ()
+    components: tuple[Component, ...] = ()
 
 
 def manifest_dir(explicit: str | None = None) -> Path:
@@ -42,6 +52,10 @@ def load_entries(directory: Path) -> dict[tuple[str, str], ModelEntry]:
             revision=data["revision"],
             capabilities=tuple(data["capabilities"]),
             fixed_voices=tuple(v["id"] for v in data.get("fixed_voices", [])),
+            components=tuple(
+                Component(c["mount"], c["source_repo"], c["revision"])
+                for c in data.get("components", [])
+            ),
         )
         entries[(entry.source_repo, entry.variant)] = entry
     return entries

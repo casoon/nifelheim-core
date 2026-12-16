@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from conftest import CV_MODEL, MODEL, gen, hello, new_job
 
-from nifelheim_worker import drama3
+from nifelheim_worker import cosyvoice, drama3
 from nifelheim_worker.manifests import DEFAULT_MANIFEST_DIR, ModelEntry, load_entries
 from nifelheim_worker.paths import UnsafePathError, validate_safe_path
 from nifelheim_worker.worker import split_text
@@ -29,7 +29,7 @@ def test_handshake_announces_capabilities_from_manifests(h):
     entries = {
         (e["model_id"], e["variant"]): e["capabilities"] for e in reply["capabilities"]["entries"]
     }
-    assert len(entries) == 5
+    assert len(entries) == 7
     assert entries[("mlx-community/VoxCPM2-8bit", "base")] == [
         "tts",
         "voice_cloning",
@@ -40,6 +40,14 @@ def test_handshake_announces_capabilities_from_manifests(h):
         "fixed_voice",
     ]
     assert entries[(drama3.SOURCE_REPO, "base")] == ["tts", "voice_cloning", "style_prompt"]
+    assert entries[(cosyvoice.SOURCE_REPO, "base")] == ["tts", "voice_cloning", "style_prompt"]
+
+
+def test_cosyvoice3_manifest_names_its_speech_tokenizer_component():
+    entries = load_entries(DEFAULT_MANIFEST_DIR)
+    (component,) = entries[(cosyvoice.SOURCE_REPO, "base")].components
+    assert component.mount == cosyvoice.TOKENIZER_COMPONENT
+    assert component.source_repo == "mlx-community/S3TokenizerV3"
 
 
 @pytest.mark.parametrize(
@@ -611,3 +619,87 @@ def test_drama3_clone_passes_reference_and_transcript(h):
     )
     assert not errors(out)
     assert h.model.calls[0]["ref_text"] == "Hallo"
+
+
+def cosy_run(h, *messages):
+    entry = ModelEntry(
+        cosyvoice.SOURCE_REPO, "base", "r1", ("tts", "voice_cloning", "style_prompt")
+    )
+    h.worker.entries[(cosyvoice.SOURCE_REPO, "base")] = entry
+    model = {"id": cosyvoice.SOURCE_REPO, "variant": "base", "revision": "r1"}
+    (h.base / "reference.wav").touch()
+    load = {"type": "load", "id": 1, "model": model}
+    return h.run(hello(5), load, *[m(model) for m in messages])
+
+
+def cosy_clone(**over):
+    return lambda m: gen(
+        new_job(),
+        "Hallo. Wie geht es?",
+        model=m,
+        reference_audio_path="reference.wav",
+        reference_text="Guten Tag",
+        **over,
+    )
+
+
+def test_cosyvoice3_style_becomes_an_instruction_not_text(h):
+    out = cosy_run(h, cosy_clone(style="friendly"))
+    assert not errors(out)
+    call = h.model.calls[0]
+    assert call["text"] == "Hallo. Wie geht es?"
+    assert call["ref_text"] == "Guten Tag"
+    assert call["style_instruction"] == cosyvoice.STYLE_INSTRUCTIONS["friendly"]
+
+
+def test_cosyvoice3_without_style_has_no_instruction(h):
+    out = cosy_run(h, cosy_clone())
+    assert not errors(out)
+    assert "style_instruction" not in h.model.calls[0]
+
+
+@pytest.mark.parametrize(
+    ("intensity", "suffix"),
+    [(0.5, ""), (None, ""), (0.2, " Keep it subtle."), (0.9, " Make it very pronounced.")],
+)
+def test_cosyvoice3_intensity_shapes_the_instruction(h, intensity, suffix):
+    out = cosy_run(h, cosy_clone(style="urgent", style_intensity=intensity))
+    assert not errors(out)
+    expected = cosyvoice.STYLE_INSTRUCTIONS["urgent"] + suffix
+    assert h.model.calls[0]["style_instruction"] == expected
+
+
+def test_cosyvoice3_maps_every_ONML_standard_style():
+    assert set(cosyvoice.STYLE_INSTRUCTIONS) == set(drama3.STYLE_CUES)
+
+
+def test_cosyvoice3_needs_a_reference_with_transcript(h):
+    out = cosy_run(
+        h,
+        lambda m: gen(new_job(), model=m),
+        lambda m: gen(new_job(), model=m, reference_audio_path="reference.wav"),
+    )
+    assert errors(out) == [
+        (10, "unsupported_capability", "reference_audio_unavailable"),
+        (10, "invalid_input", "reference_text_required"),
+    ]
+    assert not h.model.calls
+
+
+def test_cosyvoice3_prompt_puts_the_instruction_before_the_transcript():
+    assert cosyvoice.prompt_text("Speak warmly.") == (
+        "You are a helpful assistant. Speak warmly.<|endofprompt|>"
+    )
+    assert cosyvoice.prompt_text("Speak warmly.", " Guten Tag. ") == (
+        "You are a helpful assistant. Speak warmly.<|endofprompt|>Guten Tag."
+    )
+
+
+def test_cosyvoice3_trim_silence_cuts_quiet_edges():
+    import numpy as np
+
+    rate = cosyvoice.SAMPLE_RATE
+    tone = 0.5 * np.sin(np.linspace(0, 2000 * np.pi, rate)).astype("float32")
+    silence = np.zeros(rate // 2, dtype="float32")
+    trimmed = cosyvoice.trim_silence(np.concatenate([silence, tone, silence]))
+    assert rate <= len(trimmed) < rate + rate // 10

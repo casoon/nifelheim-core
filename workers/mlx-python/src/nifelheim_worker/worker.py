@@ -19,7 +19,7 @@ from typing import IO, Any
 import numpy as np
 
 from . import MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, WORKER_NAME
-from .backend import REFERENCE_TEXT_REQUIRED, STYLE_BACKENDS
+from .backend import REFERENCE_AUDIO_REQUIRED, REFERENCE_TEXT_REQUIRED, STYLE_BACKENDS
 from .errors import (
     CANCELLED,
     INVALID_INPUT,
@@ -277,9 +277,11 @@ class Worker:
         for done, chunk in enumerate(chunks, start=1):
             if self.poll_cancel(job_id):
                 raise WorkerError(CANCELLED, "cancelled")
+            options = kwargs
             if apply_style is not None:
-                chunk = apply_style(chunk)
-            for result in model.generate(text=chunk, **kwargs):
+                chunk, extra = apply_style(chunk)
+                options = {**kwargs, **extra}
+            for result in model.generate(text=chunk, **options):
                 audio.append(np.asarray(result.audio, dtype="float32").reshape(-1))
                 sample_rate = int(result.sample_rate)
             self.send_progress(req_id, job_id, done, total)
@@ -304,8 +306,9 @@ class Worker:
 
     def style_backend(
         self, entry: ModelEntry, request: dict[str, Any]
-    ) -> Callable[[str], str] | None:
-        """The model's cue form of the requested ONML standard style, `None` without one."""
+    ) -> Callable[[str], tuple[str, dict[str, Any]]] | None:
+        """The model's form of the requested ONML standard style (text and extra generate
+        options), `None` without one."""
         style = request.get("style")
         intensity = request.get("style_intensity")
         if self.protocol_version < 5 and (style is not None or intensity is not None):
@@ -379,6 +382,8 @@ class Worker:
             return {"instruct": prompt, "lang_code": "german"}
         if capability != "tts" or entry.variant == "voice_design":
             raise WorkerError(INVALID_INPUT, "voice_design_prompt_required")
+        if entry.source_repo in REFERENCE_AUDIO_REQUIRED:
+            raise WorkerError(UNSUPPORTED_CAPABILITY, "reference_audio_unavailable")
         if entry.variant == "custom_voice":
             return {"voice": CUSTOM_VOICE_SPEAKER, "language": CUSTOM_VOICE_LANGUAGE}
         return {}

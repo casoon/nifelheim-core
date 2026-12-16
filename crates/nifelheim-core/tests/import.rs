@@ -151,3 +151,58 @@ async fn wrong_size_missing_snapshot_and_unknown_model() {
         .unwrap_err();
     assert!(matches!(err, CoreError::Model(ModelError::UnknownModel)));
 }
+
+#[tokio::test]
+async fn component_files_come_from_their_own_snapshot() {
+    use nifelheim_domain::SafePath;
+    use nifelheim_models::{Component, License, ManifestFile, sha256_file};
+
+    let (hub, data) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let mut m = manifest().await;
+    fake_hub(hub.path(), &m, WEIGHTS);
+    let revision = "b143914b3e912278104824da706edc9c2d317c4e";
+    let tokenizer = b"tokenizer weights";
+    let snap = hub
+        .path()
+        .join("models--mock--tokenizer/snapshots")
+        .join(revision);
+    std::fs::create_dir_all(&snap).unwrap();
+    std::fs::write(snap.join("model.safetensors"), tokenizer).unwrap();
+    m.components = vec![Component {
+        mount: SafePath::new("speech_tokenizer").unwrap(),
+        source_repo: "mock/tokenizer".into(),
+        revision: revision.into(),
+        files: vec![ManifestFile {
+            path: SafePath::new("model.safetensors").unwrap(),
+            size_bytes: Some(tokenizer.len() as u64),
+            sha256: Some(sha256_file(&snap.join("model.safetensors")).await.unwrap()),
+        }],
+        license: License {
+            spdx: "Apache-2.0".into(),
+            notice: String::new(),
+        },
+    }];
+    let core = open_empty(data.path(), m.clone()).await;
+    let report = core
+        .import_model_from_hf_cache(MODEL_ID, hub.path(), ImportMode::Copy)
+        .await
+        .unwrap();
+    assert_eq!(report.files_copied, 2);
+    core.verify_model(MODEL_ID).await.unwrap();
+    let placed = data
+        .path()
+        .join("models/mock--tts")
+        .join(&m.revision)
+        .join("speech_tokenizer/model.safetensors");
+    assert_eq!(std::fs::read(placed).unwrap(), tokenizer);
+
+    // Without the component's snapshot nothing is imported.
+    std::fs::remove_dir_all(hub.path().join("models--mock--tokenizer")).unwrap();
+    let data2 = tempfile::tempdir().unwrap();
+    let core = open_empty(data2.path(), m).await;
+    let err = core
+        .import_model_from_hf_cache(MODEL_ID, hub.path(), ImportMode::Copy)
+        .await
+        .unwrap_err();
+    assert!(matches!(err, CoreError::NotFound(_)));
+}

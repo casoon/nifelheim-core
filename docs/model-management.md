@@ -12,8 +12,9 @@ Models are versioned separately from projects and are interchangeable. The catal
 | `qwen3-tts-1.7b-base-bf16` | `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16` | `a6eb4f68e4b056f1215157bb696209bc82a6db48` |
 | `qwen3-tts-1.7b-customvoice-bf16` | `mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16` | `52f4770fd9726457eae3d3b6aa92047a25a10776` |
 | `fish-audio-drama-3-4bit` | `mlx-community/fish-audio-drama-3-4bit` | `2b0c8028998533972e77359cce56b8bf1c5d6d4a` |
+| `fun-cosyvoice3-0.5b-fp16` | `mlx-community/Fun-CosyVoice3-0.5B-2512-fp16`, component `mlx-community/S3TokenizerV3` | `18ccb7fbd7246e8cd3420d02f5dd28595cc0fcd9`, `b143914b3e912278104824da706edc9c2d317c4e` |
 
-The first five carry the licence Apache-2.0 according to the model card; the information is provisional and not a legal review. `fish-audio-drama-3-4bit` has the commercial status `conditional` (Fish Audio Community License 1.0, conditions in `license.notice` and in [MODELS.md](../MODELS.md)). Whether a model runs on this machine depends on the currently available memory (`nifelheim models list`, `nifelheim resources`).
+The first five and `fun-cosyvoice3-0.5b-fp16` carry the licence Apache-2.0 according to the model card (for CosyVoice the card of the base model `FunAudioLLM/Fun-CosyVoice3-0.5B-2512`); the information is provisional and not a legal review. `fish-audio-drama-3-4bit` has the commercial status `conditional` (Fish Audio Community License 1.0, conditions in `license.notice` and in [MODELS.md](../MODELS.md)). Whether a model runs on this machine depends on the currently available memory (`nifelheim models list`, `nifelheim resources`).
 
 ## Commands
 
@@ -26,11 +27,31 @@ nifelheim models import-hf-cache [<id>]   # take over from the local HF cache, n
 nifelheim models voices <id>              # built-in speakers of the model (fixed voices)
 ```
 
+## Components
+
+Some models need files from a second repository, for example a speech tokenizer published on its own. The manifest lists them in the optional field `components`; each component has its own pinned revision, SHA-256 per file and licence, and its files land under `mount/` inside the model directory. `install`, `import-hf-cache` and `verify` treat them like the model's own files.
+
+```json
+"components": [
+  {
+    "mount": "speech_tokenizer",
+    "source_repo": "mlx-community/S3TokenizerV3",
+    "revision": "b143914b3e912278104824da706edc9c2d317c4e",
+    "files": [{ "path": "model.safetensors", "size_bytes": 968059321, "sha256": "ee05…" }],
+    "license": { "spdx": "Apache-2.0", "notice": "…" }
+  }
+]
+```
+
+A mount may not overlap the model's own files, and no file may sit where another needs a directory.
+
 Downloads are resumable. At startup the cache checks the manifest and the file inventory against a local, atomically written record; installing, importing and `verify` check SHA-256 in full. A single manipulated byte leads to `checksum_mismatch` (exit 6), without audio and without a path in the error message.
 
 ## Style prompt
 
-A model with the capability `style_prompt` (currently `fish-audio-drama-3-4bit`) takes delivery direction as an inline cue. For such a model the audiobook render sends the ONML *standard* style of a segment and its intensity to the worker (`style`, `style_intensity`, [worker protocol](worker-protocol.md) version 5): a work's own style is resolved through its `extends` chain first, a style without a standard base sends nothing. Style and intensity count as supported for the model in the direction matrix, and the cue is part of the segment fingerprint, so a take rendered without it is rendered again. Models without the capability get neither field.
+A model with the capability `style_prompt` (`fish-audio-drama-3-4bit`, `fun-cosyvoice3-0.5b-fp16`) takes delivery direction in its own form: Fish Audio Drama 3 as an inline cue at the start of the text, Fun-CosyVoice 3 as an English instruction in its prompt (`You are a helpful assistant. <instruction><|endofprompt|>`; the text itself stays unchanged). The worker maps every ONML standard style to that form; an intensity up to 0.35 asks for an understated, from 0.75 for a pronounced delivery. For such a model the audiobook render sends the ONML *standard* style of a segment and its intensity to the worker (`style`, `style_intensity`, [worker protocol](worker-protocol.md) version 5): a work's own style is resolved through its `extends` chain first, a style without a standard base sends nothing. Style and intensity count as supported for the model in the direction matrix, and the cue is part of the segment fingerprint, so a take rendered without it is rendered again. Models without the capability get neither field.
+
+Fun-CosyVoice 3 speaks only with a cloned voice: a reference recording and its transcript are required (`reference_audio_unavailable`, `reference_text_required` otherwise). Without a style the worker clones zero-shot: the model continues the reference recording (transcript and speech) and keeps its delivery. With a style it clones by instruction: the reference supplies only the voice, the instruction sets tempo, pitch and energy. Measured on one German reference, the instructed mode changes the delivery clearly (for example 134 against 171 words per minute for `neutral` and `friendly`) at a slightly lower speaker similarity; the zero-shot mode with an instruction barely changed it.
 
 ## Fixed voices
 

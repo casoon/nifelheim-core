@@ -1,12 +1,13 @@
 use crate::{error::ModelError, manifest::Manifest};
 
-const BUILTIN: [&str; 6] = [
+const BUILTIN: [&str; 7] = [
     include_str!("../manifests/voxcpm2-8bit.json"),
     include_str!("../manifests/voxcpm2-bf16.json"),
     include_str!("../manifests/qwen3-tts-1.7b-base-8bit.json"),
     include_str!("../manifests/qwen3-tts-1.7b-base-bf16.json"),
     include_str!("../manifests/qwen3-tts-1.7b-customvoice-bf16.json"),
     include_str!("../manifests/fish-audio-drama-3-4bit.json"),
+    include_str!("../manifests/fun-cosyvoice3-0.5b-fp16.json"),
 ];
 
 /// Catalog of known model manifests.
@@ -57,7 +58,7 @@ mod tests {
     #[test]
     fn builtin_catalog() {
         let r = Registry::builtin();
-        assert_eq!(r.list().len(), 6);
+        assert_eq!(r.list().len(), 7);
         let peaks: Vec<_> = r
             .list()
             .iter()
@@ -72,6 +73,7 @@ mod tests {
                 ("qwen3-tts-1.7b-base-bf16", 9421),
                 ("qwen3-tts-1.7b-customvoice-bf16", 8900),
                 ("fish-audio-drama-3-4bit", 26402),
+                ("fun-cosyvoice3-0.5b-fp16", 4606),
             ]
         );
         let cv = r.get("qwen3-tts-1.7b-customvoice-bf16").unwrap();
@@ -85,9 +87,9 @@ mod tests {
         for m in Registry::builtin().list() {
             assert!(m.is_fully_verifiable());
             assert!(
-                m.files
+                m.sources()
                     .iter()
-                    .all(|f| f.sha256.is_some() && f.size_bytes.is_some())
+                    .all(|s| s.file.sha256.is_some() && s.file.size_bytes.is_some())
             );
         }
     }
@@ -130,6 +132,35 @@ mod tests {
         assert!(m.files.iter().any(|f| f.path.as_str() == "LICENSE"));
         assert!(m.license.notice.contains("500,000 USD"));
         assert!(m.license.notice.contains("Built with Fish Audio"));
+    }
+
+    #[test]
+    fn cosyvoice3_manifest_brings_its_speech_tokenizer() {
+        use crate::manifest::CommercialStatus;
+        use nifelheim_domain::Capability;
+        let r = Registry::builtin();
+        let m = r.get("fun-cosyvoice3-0.5b-fp16").unwrap();
+        assert_eq!(m.source_repo, "mlx-community/Fun-CosyVoice3-0.5B-2512-fp16");
+        assert_eq!(m.commercial_status, CommercialStatus::Allowed);
+        assert_eq!(
+            m.capabilities,
+            [
+                Capability::Tts,
+                Capability::VoiceCloning,
+                Capability::StylePrompt
+            ]
+        );
+        let [tokenizer] = m.components.as_slice() else {
+            panic!("one component expected");
+        };
+        assert_eq!(tokenizer.source_repo, "mlx-community/S3TokenizerV3");
+        let local: Vec<_> = m
+            .sources()
+            .iter()
+            .map(|s| s.local.as_str().to_owned())
+            .collect();
+        assert!(local.contains(&"speech_tokenizer/model.safetensors".to_owned()));
+        assert_eq!(local.len(), 6);
     }
 
     /// Speakers of the pinned CustomVoice snapshot (`talker_config.spk_id` of its config.json).

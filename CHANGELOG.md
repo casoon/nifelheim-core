@@ -28,6 +28,8 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Added
 
+- **Models:** catalogue entry `fun-cosyvoice3-0.5b-fp16`, Fun-CosyVoice 3 0.5B (Apache 2.0) with voice cloning and `style_prompt`: the worker clones from the reference recording and its transcript and turns every ONML standard style into a delivery instruction. Licence and caveats: [MODELS.md](MODELS.md).
+- **Models:** manifests can name `components`, files from a further repository with their own pinned revision, checksums and licence, installed under a folder of the model directory; `models install`, `import-hf-cache` and `verify` include them. Details: [docs/model-management.md](docs/model-management.md#components).
 - **Models:** catalogue entry `qwen3-tts-1.7b-base-bf16`, Qwen3-TTS 1.7B Base in bf16 with voice cloning (mlx-community conversion, pinned revision and SHA-256 for every file).
 - **Install:** a shell installer for macOS on Apple Silicon (`curl … nifelheim-cli-installer.sh | sh`) puts `nifelheim` into `~/.local/bin`; Rust is only needed to build from source.
 - **CLI:** a release binary carries the model worker and, when no worker is set or installed next to it, writes it to `<data dir>/worker` with a marker file; a newer binary replaces those files and keeps `.venv`, a worker directory without the marker is never touched.

@@ -20,8 +20,8 @@ pub use compat::{
 pub use download::{Downloader, Progress, sha256_file};
 pub use error::ModelError;
 pub use manifest::{
-    CommercialStatus, FixedVoice, FixedVoiceProvenance, License, Manifest, ManifestFile,
-    RuntimeRequirement, SCHEMA_VERSION, valid_fixed_voice_id,
+    CommercialStatus, Component, FixedVoice, FixedVoiceProvenance, License, Manifest, ManifestFile,
+    RuntimeRequirement, SCHEMA_VERSION, SourceFile, valid_fixed_voice_id,
 };
 pub use registry::Registry;
 pub use resources::{ResourceSampler, ResourceSnapshot};

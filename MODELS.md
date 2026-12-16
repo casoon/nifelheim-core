@@ -7,8 +7,11 @@ These models are approved for producing audiobooks, audio dramas and videos with
 | [Qwen3-TTS 1.7B](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) | Apache 2.0 | Allowed | Officially supported |
 | [VoxCPM2 BF16](https://huggingface.co/openbmb/VoxCPM2) | Apache 2.0 | Allowed | Officially supported |
 | [Fish Audio Drama 3](https://huggingface.co/mlx-community/fish-audio-drama-3-4bit) | Fish Audio Community License | [Conditionally allowed](#fish-audio-drama-3-conditionally-allowed) | Supported |
+| [Fun-CosyVoice 3 0.5B](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512) | Apache 2.0 | Allowed | Supported |
 
 Every model in the catalogue has a manifest in `crates/nifelheim-models/manifests` with a pinned revision and SHA-256 checksums for all files. Fish Audio Drama 3 is `fish-audio-drama-3-4bit`; its manifest carries `commercial_status: "conditional"` and states the conditions in `license.notice`.
+
+Fun-CosyVoice 3 is `fun-cosyvoice3-0.5b-fp16`, the mlx-community conversion `mlx-community/Fun-CosyVoice3-0.5B-2512-fp16`. Apache 2.0 is stated on the model card of the base model `FunAudioLLM/Fun-CosyVoice3-0.5B-2512` (revision `29e01c4e8d000f4bcd70751be16fa94bf3d85a18`, checked 2026-12-16). The mlx-community card names no licence, and neither does the card of its speech tokenizer `mlx-community/S3TokenizerV3`, which the manifest installs as the component `speech_tokenizer/`; both are treated as conversions under the base licence. The model speaks only with a cloned voice (reference recording with transcript) and takes ONML styles as a delivery instruction.
 
 For all models: cloning an identifiable real voice requires consent or another legal right (see [NOTICE](NOTICE), section 5).
 
@@ -64,12 +67,13 @@ Keep this file current. Record date, source and version with every change:
 - New model in the approved list: check the licence of the weights on the model card, add a manifest (revision and checksums from the Hugging Face tree API), extend [NOTICE](NOTICE).
 - Licence change (for example a new version of the Fish Audio Community License): compare the section "conditionally allowed" with the licence text again and update `license.notice` in the manifest.
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-16.
 
 ## Open points
 
 - Qwen3-TTS 1.7B Base in full precision is `qwen3-tts-1.7b-base-bf16`, the mlx-community bf16 conversion pinned at `a6eb4f68e4b056f1215157bb696209bc82a6db48` (added 2026-12-16). Its `peak_ram_mb` (9421) is the MLX peak measured while cloning a voice for three short paragraphs (2026-12-16).
 - Upstream revisions on Hugging Face as of 2026-12-12: Qwen3-TTS 1.7B Base `fd4b254389122332181a7c3db7f27e918eec64e3`, VoxCPM2 `7936080b41163874f38610f46f438e2c0757f9fd`. The catalogue pins the mlx-community conversions named in the manifests; Fish Audio Drama 3 (4-bit, mlx-community) is pinned at `2b0c8028998533972e77359cce56b8bf1c5d6d4a`.
+- Fun-CosyVoice 3 (added 2026-12-16): German is listed on the cards of the base model and of the conversion. Model code from mlx-audio-plus 0.1.8 is part of the worker, because mlx-audio 0.6.10 (and 0.6.12) cannot run CosyVoice 3; replace it once mlx-audio can. Its `peak_ram_mb` (4606) is the MLX peak while cloning a voice for a paragraph of 66 words in each delivery mode (2026-12-16). Intelligibility on that paragraph with Whisper large-v3-turbo: no word errors with and without style.
 - Fish Audio Drama 3: `peak_ram_mb` (26402) is the MLX peak while synthesising one short sentence without a voice reference; longer texts and cloning may need more. The 4-bit build is an unofficial community conversion of `fishaudio/drama-3`; the NOTICE file in the snapshot lists the changes.
 - German support is listed on the model card for VoxCPM2 and Fish Audio Drama 3. For Qwen3-TTS 1.7B Base it is not listed there and is taken from the approval list.
 - Not in the approved list: the locally installed variants `qwen3-tts-1.7b-customvoice-bf16`, `qwen3-tts-1.7b-base-8bit` and `voxcpm2-8bit`. The 8-bit builds are conversions of the listed models; their approval is still to be confirmed.

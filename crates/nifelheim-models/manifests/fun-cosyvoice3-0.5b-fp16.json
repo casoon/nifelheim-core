@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "id": "fun-cosyvoice3-0.5b-fp16",
+  "variant": "base",
+  "quantization": "fp16",
+  "display_name": "Fun-CosyVoice 3 0.5B (fp16)",
+  "source_repo": "mlx-community/Fun-CosyVoice3-0.5B-2512-fp16",
+  "revision": "18ccb7fbd7246e8cd3420d02f5dd28595cc0fcd9",
+  "files": [
+    {
+      "path": "model.safetensors",
+      "size_bytes": 1732403330,
+      "sha256": "d7dc16402d2086e8b0996fe52462d9616e3eecd64f7cdb62f5c1acc898701374"
+    },
+    {
+      "path": "config.json",
+      "size_bytes": 1380,
+      "sha256": "9cc01133150556729617139abb8da29515badce819930e35c7da11a88b595a03"
+    },
+    {
+      "path": "tokenizer.json",
+      "size_bytes": 10523354,
+      "sha256": "5e3855f008ece7e02f09bad5c0aa492cd1594529a796b80193f4ef640200e58b"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size_bytes": 973,
+      "sha256": "46a369aa40642d4be780e4842ea299e08764ff8edc64c2ad7738e04d94a51637"
+    }
+  ],
+  "size_bytes": null,
+  "license": {
+    "spdx": "Apache-2.0",
+    "notice": "Apache-2.0 per the model card of the base model FunAudioLLM/Fun-CosyVoice3-0.5B-2512 (revision 29e01c4e8d000f4bcd70751be16fa94bf3d85a18; provisional, not legal advice). The mlx-community conversion and its speech tokenizer component name no licence of their own; they are treated as derivatives under the base licence. Neither repo ships a LICENSE file: attach the Apache-2.0 text from github.com/FunAudioLLM/CosyVoice. Training data provenance and voice rights are not covered."
+  },
+  "commercial_status": "allowed",
+  "languages": [
+    "de"
+  ],
+  "capabilities": [
+    "tts",
+    "voice_cloning",
+    "style_prompt"
+  ],
+  "peak_ram_mb": 4606,
+  "runtime": {
+    "name": "mlx-audio",
+    "tested_version": "0.6.10"
+  },
+  "min_macos": null,
+  "components": [
+    {
+      "mount": "speech_tokenizer",
+      "source_repo": "mlx-community/S3TokenizerV3",
+      "revision": "b143914b3e912278104824da706edc9c2d317c4e",
+      "files": [
+        {
+          "path": "model.safetensors",
+          "size_bytes": 968059321,
+          "sha256": "ee05a65d4472f089d55b5dfcd9e19f42e3245f4f19d612b90c04cb051a80105e"
+        },
+        {
+          "path": "config.json",
+          "size_bytes": 174,
+          "sha256": "355c1cc1337107c89c786d7c2675d7a30322b204456f1a273acc037e291111cc"
+        }
+      ],
+      "license": {
+        "spdx": "Apache-2.0",
+        "notice": "Speech tokenizer v3 of FunAudioLLM/Fun-CosyVoice3-0.5B-2512 (speech_tokenizer_v3.onnx) converted to MLX; the card names no licence, the base model's Apache-2.0 applies (provisional, not legal advice)."
+      }
+    }
+  ]
+}
