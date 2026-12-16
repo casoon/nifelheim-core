@@ -189,6 +189,7 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Fixed
 
+- **Transcribe:** the whisper.cpp adapter no longer drops whole sentences from audio longer than one recognition window: audio over 25 s (`WhisperCpp::max_piece`) is cut at pauses with ffmpeg and recognized piece by piece; the timeout covers the whole run. New error codes `ffmpeg_missing` and `segment_failed`.
 - **Video:** MP4 speech tracks use 128 kbit/s AAC to avoid stalls observed at 192 kbit/s with FFmpeg 9.1.
 - **Audiobook:** `segment_silent` reports the maximum peak on the same scale as the silence threshold. The time range still covers the entire segment.
 - **Typst import:** `.typ` sources over 16 MiB are refused before parsing. The reader now stops on block count, text size, piece count, role and style declarations, and copied span strings, and no longer clones evaluation bodies. `TypstMap::validate` requires plain file names, detects overlapping pieces of a block even with other blocks in between, bounds the number of entries and rejects text longer than its source span.

@@ -18,6 +18,7 @@ mod error;
 mod extract;
 mod fake;
 mod protocol;
+mod segment;
 mod studio;
 mod subtitle;
 mod timeline;
@@ -37,6 +38,7 @@ pub use fake::FakeTranscriber;
 pub use protocol::{
     HostMessage, MAX_LINE_BYTES, PROTOCOL_VERSION, WorkerMessage, decode_line, encode_line,
 };
+pub use segment::{parse_silencedetect, plan_pieces};
 pub use studio::{LanguageChoice, transcribe_doc};
 pub use subtitle::{
     Cue, CueProblem, SubtitleError, SubtitleFormat, check_cues, export as export_subtitles,

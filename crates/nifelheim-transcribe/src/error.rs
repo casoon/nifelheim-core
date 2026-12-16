@@ -66,6 +66,10 @@ pub mod codes {
     pub const WORKER_FAILED: &str = "worker_failed";
     pub const OUTPUT_INVALID: &str = "output_invalid";
     pub const PROTOCOL: &str = "protocol_error";
+    /// `ffmpeg`, needed to cut long audio at pauses, was not found.
+    pub const FFMPEG_MISSING: &str = "ffmpeg_missing";
+    /// Finding pauses in or cutting the audio failed.
+    pub const SEGMENT_FAILED: &str = "segment_failed";
 }
 
 #[cfg(test)]
