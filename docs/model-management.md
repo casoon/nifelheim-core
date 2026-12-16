@@ -9,10 +9,11 @@ Models are versioned separately from projects and are interchangeable. The catal
 | `voxcpm2-8bit` | `mlx-community/VoxCPM2-8bit` | `d52725898a0675703f7f9ddc5a4d1a3cdbb99032` |
 | `voxcpm2-bf16` | `mlx-community/VoxCPM2-bf16` | `a7fb80d9056983135a54ca3f71fcc5a637ccddf5` |
 | `qwen3-tts-1.7b-base-8bit` | `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit` | `e7dd0585652209fa0d7783659aad4e8a324de11c` |
+| `qwen3-tts-1.7b-base-bf16` | `mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16` | `a6eb4f68e4b056f1215157bb696209bc82a6db48` |
 | `qwen3-tts-1.7b-customvoice-bf16` | `mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-bf16` | `52f4770fd9726457eae3d3b6aa92047a25a10776` |
 | `fish-audio-drama-3-4bit` | `mlx-community/fish-audio-drama-3-4bit` | `2b0c8028998533972e77359cce56b8bf1c5d6d4a` |
 
-The first four carry the licence Apache-2.0 according to the model card; the information is provisional and not a legal review. `fish-audio-drama-3-4bit` has the commercial status `conditional` (Fish Audio Community License 1.0, conditions in `license.notice` and in [MODELS.md](../MODELS.md)). Whether a model runs on this machine depends on the currently available memory (`nifelheim models list`, `nifelheim resources`).
+The first five carry the licence Apache-2.0 according to the model card; the information is provisional and not a legal review. `fish-audio-drama-3-4bit` has the commercial status `conditional` (Fish Audio Community License 1.0, conditions in `license.notice` and in [MODELS.md](../MODELS.md)). Whether a model runs on this machine depends on the currently available memory (`nifelheim models list`, `nifelheim resources`).
 
 ## Commands
 

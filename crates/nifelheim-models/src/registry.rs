@@ -1,9 +1,10 @@
 use crate::{error::ModelError, manifest::Manifest};
 
-const BUILTIN: [&str; 5] = [
+const BUILTIN: [&str; 6] = [
     include_str!("../manifests/voxcpm2-8bit.json"),
     include_str!("../manifests/voxcpm2-bf16.json"),
     include_str!("../manifests/qwen3-tts-1.7b-base-8bit.json"),
+    include_str!("../manifests/qwen3-tts-1.7b-base-bf16.json"),
     include_str!("../manifests/qwen3-tts-1.7b-customvoice-bf16.json"),
     include_str!("../manifests/fish-audio-drama-3-4bit.json"),
 ];
@@ -56,7 +57,7 @@ mod tests {
     #[test]
     fn builtin_catalog() {
         let r = Registry::builtin();
-        assert_eq!(r.list().len(), 5);
+        assert_eq!(r.list().len(), 6);
         let peaks: Vec<_> = r
             .list()
             .iter()
@@ -68,6 +69,7 @@ mod tests {
                 ("voxcpm2-8bit", 6400),
                 ("voxcpm2-bf16", 9700),
                 ("qwen3-tts-1.7b-base-8bit", 6500),
+                ("qwen3-tts-1.7b-base-bf16", 9421),
                 ("qwen3-tts-1.7b-customvoice-bf16", 8900),
                 ("fish-audio-drama-3-4bit", 26402),
             ]

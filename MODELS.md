@@ -68,6 +68,7 @@ Last updated: 2026-12-15.
 
 ## Open points
 
+- Qwen3-TTS 1.7B Base in full precision is `qwen3-tts-1.7b-base-bf16`, the mlx-community bf16 conversion pinned at `a6eb4f68e4b056f1215157bb696209bc82a6db48` (added 2026-12-16). Its `peak_ram_mb` (9421) is the MLX peak measured while cloning a voice for three short paragraphs (2026-12-16).
 - Upstream revisions on Hugging Face as of 2026-12-12: Qwen3-TTS 1.7B Base `fd4b254389122332181a7c3db7f27e918eec64e3`, VoxCPM2 `7936080b41163874f38610f46f438e2c0757f9fd`. The catalogue pins the mlx-community conversions named in the manifests; Fish Audio Drama 3 (4-bit, mlx-community) is pinned at `2b0c8028998533972e77359cce56b8bf1c5d6d4a`.
 - Fish Audio Drama 3: `peak_ram_mb` (26402) is the MLX peak while synthesising one short sentence without a voice reference; longer texts and cloning may need more. The 4-bit build is an unofficial community conversion of `fishaudio/drama-3`; the NOTICE file in the snapshot lists the changes.
 - German support is listed on the model card for VoxCPM2 and Fish Audio Drama 3. For Qwen3-TTS 1.7B Base it is not listed there and is taken from the approval list.

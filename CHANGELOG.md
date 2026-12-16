@@ -28,6 +28,7 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Added
 
+- **Models:** catalogue entry `qwen3-tts-1.7b-base-bf16`, Qwen3-TTS 1.7B Base in bf16 with voice cloning (mlx-community conversion, pinned revision and SHA-256 for every file).
 - **Install:** a shell installer for macOS on Apple Silicon (`curl … nifelheim-cli-installer.sh | sh`) puts `nifelheim` into `~/.local/bin`; Rust is only needed to build from source.
 - **CLI:** a release binary carries the model worker and, when no worker is set or installed next to it, writes it to `<data dir>/worker` with a marker file; a newer binary replaces those files and keeps `.venv`, a worker directory without the marker is never touched.
 - **Video:** after a plain-text import `video dub` lays the windows out again by the measured length of the rendered speech instead of by character count: what is left over is shared equally between the sentences, an overlength is spread over all of them instead of landing on one. A reused project keeps its times. The output reports `timing.method` `measured_takes`; the core function is `VideoProject::fit_to_takes`.
