@@ -7,6 +7,7 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Changed
 
+- **Pages:** the project site uses the current shared theme (0.30.2).
 - **Models:** on macOS the memory check counts what the system hands back on demand: the largest of the `sysinfo` reading, `vm_stat` (free, inactive, speculative, purgeable) and the kernel's available share (`kern.memorystatus_level`). Before, a full file cache (for example right after verifying a large model) made a model look blocked although enough memory was free.
 
 - **Audiobook:** the export levels every role with one gain over the whole book (a single narrator reading is one group) (at most ±18 dB) and keeps samples below the true-peak ceiling with a look-ahead limiter, so roles that a model delivers at different levels sound equally loud without losing their dynamics. `export-report.json` lists the groups under `role_levels`. Exports are therefore not bit-identical with earlier ones (ensembles change audibly, single narrator readings only by the limiter and rounding).
