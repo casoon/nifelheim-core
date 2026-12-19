@@ -181,6 +181,7 @@ pub async fn install_mock_model(data_dir: &Path, status: CommercialStatus) -> Ma
         min_macos: None,
         fixed_voices: Vec::new(),
         components: Vec::new(),
+        remote: None,
     }
 }
 

@@ -1,6 +1,6 @@
 use crate::{error::ModelError, manifest::Manifest};
 
-const BUILTIN: [&str; 9] = [
+const BUILTIN: [&str; 10] = [
     include_str!("../manifests/voxcpm2-8bit.json"),
     include_str!("../manifests/voxcpm2-bf16.json"),
     include_str!("../manifests/qwen3-tts-1.7b-base-8bit.json"),
@@ -10,6 +10,7 @@ const BUILTIN: [&str; 9] = [
     include_str!("../manifests/fun-cosyvoice3-0.5b-fp16.json"),
     include_str!("../manifests/ming-3.0-tts-0.5b-bf16.json"),
     include_str!("../manifests/whisper-large-v3-turbo.json"),
+    include_str!("../manifests/gemini-3.8-flash-tts.json"),
 ];
 
 /// Catalog of known model manifests.
@@ -60,7 +61,7 @@ mod tests {
     #[test]
     fn builtin_catalog() {
         let r = Registry::builtin();
-        assert_eq!(r.list().len(), 9);
+        assert_eq!(r.list().len(), 10);
         let peaks: Vec<_> = r
             .list()
             .iter()
@@ -78,6 +79,7 @@ mod tests {
                 ("fun-cosyvoice3-0.5b-fp16", 4606),
                 ("ming-3.0-tts-0.5b-bf16", 3475),
                 ("whisper-large-v3-turbo", 2000),
+                ("gemini-3.8-flash-tts", 0),
             ]
         );
         let cv = r.get("qwen3-tts-1.7b-customvoice-bf16").unwrap();
@@ -223,11 +225,31 @@ mod tests {
         let ids: Vec<_> = cv.fixed_voices.iter().map(|v| v.id.as_str()).collect();
         assert_eq!(ids, CUSTOMVOICE_SPEAKERS);
         assert_eq!(cv.default_fixed_voice().unwrap().id, "serena");
-        // Only CustomVoice has built-in speakers.
-        for m in r.list().iter().filter(|m| m.id != cv.id) {
+        // Only CustomVoice and the remote Gemini model have built-in speakers.
+        for m in r.list().iter().filter(|m| m.id != cv.id && !m.is_remote()) {
             assert!(m.fixed_voices.is_empty());
             assert!(!m.capabilities.contains(&Capability::FixedVoice));
         }
+    }
+
+    #[test]
+    fn the_gemini_manifest_is_remote_without_files() {
+        let r = Registry::builtin();
+        let m = r.get("gemini-3.8-flash-tts").unwrap();
+        let remote = m.remote.as_ref().unwrap();
+        assert_eq!(
+            (remote.provider.as_str(), remote.model.as_str()),
+            ("gemini", "gemini-3.8-flash-tts")
+        );
+        assert!(m.files.is_empty() && m.components.is_empty());
+        assert_eq!(m.default_fixed_voice().unwrap().id, "charon");
+
+        let mut local = m.clone();
+        local.remote = None;
+        assert!(local.validate().is_err(), "a local model needs files");
+        let mut bad = m.clone();
+        bad.remote.as_mut().unwrap().provider = "elsewhere".into();
+        assert!(bad.validate().is_err(), "unknown provider");
     }
 
     /// Alternative B of ADR 0020 as a test, not as runtime: the manifest list must match the

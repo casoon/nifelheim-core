@@ -50,7 +50,11 @@ nifelheim-bench = { path = "../../crates/nifelheim-bench" }
 # `nifelheim quality check`: the same signal checks as the quality gates.
 nifelheim-quality = { path = "../../crates/nifelheim-quality" }
 # Client of a running gateway (loopback HTTP only; no TLS stack).
-reqwest = { version = "0.12", default-features = false, features = ["json"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+# Decoding the audio the Gemini API returns (base64 inside JSON).
+base64 = "0.22"
+# Key of a designed Gemini voice in `gemini-voices.json` (hash of model and description).
+sha2 = "0.10"
 # Argument parsing; `env` reads NIFELHEIM_DATA_DIR and friends.
 clap = { version = "4", features = ["derive", "env"] }
 # JSON output for scripts (--json).

@@ -59,6 +59,7 @@ impl Env {
             min_macos: None,
             fixed_voices: Vec::new(),
             components: Vec::new(),
+            remote: None,
         };
         std::fs::write(manifests.join("mock.json"), m.to_json().unwrap()).unwrap();
         // The project is created through the core; the CLI has no command for it.

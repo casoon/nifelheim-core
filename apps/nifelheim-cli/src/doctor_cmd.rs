@@ -284,11 +284,13 @@ fn media_tool(id: &'static str, program: &str, args: &[&str], needed_for: &str) 
     }
 }
 
-/// Total RAM against the peak RAM the catalog models were measured with.
+/// Total RAM against the peak RAM the local catalog models were measured with (remote
+/// models need none).
 fn ram(registry: &Registry, total_mb: u64, available_mb: u64) -> Check {
     let peaks: Vec<u64> = registry
         .list()
         .iter()
+        .filter(|m| !m.is_remote())
         .map(|m| u64::from(m.peak_ram_mb))
         .collect();
     let fitting = peaks.iter().filter(|p| **p <= total_mb).count();
@@ -581,6 +583,7 @@ mod tests {
         let peaks: Vec<u64> = registry
             .list()
             .iter()
+            .filter(|m| !m.is_remote())
             .map(|m| u64::from(m.peak_ram_mb))
             .collect();
         let (min, max) = (*peaks.iter().min().unwrap(), *peaks.iter().max().unwrap());

@@ -60,6 +60,18 @@ Word error rate (WER), lower is better. Source: Open TTS Leaderboard, version 1.
 
 WER only measures how intelligible and faithful to the text the speech is, not sound quality or expression. It does not replace a listening test.
 
+## Remote models
+
+Remote models run at an external service, not on this machine: the text of each segment, its direction and the voice description are sent there and the audio comes back. Choosing such a model is that decision; nothing is sent for local models.
+
+| Model | Service and terms | Commercial use | German | Price (paid tier, checked 2026-12-19) |
+| --- | --- | --- | --- | --- |
+| Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`) | Google Gemini API, API version `v1beta`, [Gemini API terms](https://ai.google.dev/gemini-api/terms) | Conditional: use a paid tier for client texts (on the free tier Google may use the text to improve its products) | Supported | Audio output USD 9 per 1M tokens until 2026-12-31, USD 18 from 2027-01-01 (about 25 tokens per second, so about USD 0.0023 or 0.0045 per 10 s); text input USD 0.50, from 2027 USD 1.00 per 1M tokens |
+
+- Voices: the built-in Gemini voices are fixed voices with provenance `unknown` (Google does not document their origin), so commercial mode blocks them; design profiles become stored Gemini voices of the API project (at most 200, kept for one year by Google).
+- Direction: the ONML style is sent as a short delivery note. Gemini narrates noticeably slowly when only a mood is given; the note therefore always asks for a natural pace.
+- Key: `GEMINI_API_KEY` in the environment or as a macOS keychain item of that name. It is never logged or stored by Nifelheim.
+
 ## Reviewed, not in the catalogue
 
 - **Higgs TTS 3 4B** ([bosonai/higgs-tts-3-4b](https://huggingface.co/bosonai/higgs-tts-3-4b), revision `239f63fb7b02b1aa085f98d9efae5e35cc5523e8`, reviewed 2026-12-19): mlx-audio 0.6.10 can run it, but the *Boson Higgs TTS 3 Research and Non-Commercial License* requires a separate written commercial licence for "embedding or integrating the Higgs Materials in a product, application, or service made available to third parties" (section II-A c iii), even though its Creator Use Grant lets creators publish monetised podcasts, videos and audiobooks with credit to Boson AI. Not added until Boson confirms that a catalogue entry is covered.

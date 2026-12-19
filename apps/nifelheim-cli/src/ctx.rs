@@ -137,9 +137,11 @@ impl Ctx {
     ) -> Result<Session, CliError> {
         let engine = match kind {
             EngineKind::Mock => self.mock_engine(),
-            EngineKind::Worker => {
-                AnyEngine::Worker(spawn_worker(&self.data_dir, &self.registry).await?)
-            }
+            EngineKind::Worker => AnyEngine::with_worker(
+                spawn_worker(&self.data_dir, &self.registry).await?,
+                &self.data_dir,
+                &self.registry,
+            ),
         };
         self.open(engine, sample).await
     }

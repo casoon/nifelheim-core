@@ -4,8 +4,8 @@ This page describes what the software does and marks open legal questions. It is
 
 ## Privacy (backed by code and tests)
 
-- No account, no telemetry, no external generation services. Network traffic occurs only for an explicitly requested model download ([offline-operation.md](offline-operation.md)).
-- Manuscripts do not leave the device. An external translation engine (`DUB-05`) runs only with a consent that covers exactly the named engine, the languages, and the segment and character counts; without it, it is not called. There is no AI-conversion opt-in yet.
+- No account and no telemetry. With local models there is no external generation service: network traffic occurs only for an explicitly requested model download ([offline-operation.md](offline-operation.md)).
+- Manuscripts do not leave the device, except the segments rendered with a remote model (for example `gemini-3.8-flash-tts`): their text, direction and voice description go to that service under its terms ([MODELS.md](../MODELS.md#remote-models)). An external translation engine (`DUB-05`) runs only with a consent that covers exactly the named engine, the languages, and the segment and character counts; without it, it is not called. There is no AI-conversion opt-in yet.
 - Standard logs and events contain IDs, states and technical figures, no text and no audio (`crates/nifelheim-core/tests/safety.rs`: `logs_and_events_contain_no_user_text`). Check findings carry codes and offsets, never manuscript text.
 - Reference voices, projects and logs are kept apart in the data directory. A profile can be deleted together with all its references and representations; projects stay untouched.
 - Imports, paths and worker parameters are validated (path traversal, symlinks, control characters, sizes); the XML parser rejects DTDs, entities and XInclude; EPUB archives are checked against traversal, zip bombs and encryption.

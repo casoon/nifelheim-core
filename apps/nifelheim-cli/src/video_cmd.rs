@@ -655,8 +655,10 @@ async fn with_synth<T>(
     let own = match (&session, args.engine) {
         (Some(_), _) => None,
         (None, EngineKind::Mock) => Some(ctx.mock_engine()),
-        (None, EngineKind::Worker) => Some(AnyEngine::Worker(
+        (None, EngineKind::Worker) => Some(AnyEngine::with_worker(
             spawn_worker(&ctx.data_dir, &ctx.registry).await?,
+            &ctx.data_dir,
+            &ctx.registry,
         )),
     };
     let engine: &AnyEngine = match (&session, &own) {
