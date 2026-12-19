@@ -1,0 +1,40 @@
+{
+  "format": "nifelheim-check-profile",
+  "version": 1,
+  "name": "default",
+  "narrator_roles": ["narrator", "erzaehler"],
+  "measure": { "min_scope_seconds": 180 },
+  "rules": {
+    "A-01": { "source": "measured", "reference": "4 spoken readings, 5.0-9.0 per minute", "warn": 4.0, "error": 2.0, "params": { "min_pause_ms": 700 } },
+    "A-02": { "source": "measured", "reference": "4 spoken readings, 8.9-18 per minute", "warn": 8.0, "params": { "min_pause_ms": 400 } },
+    "A-03": { "source": "measured", "reference": "4 spoken readings, 0.39-0.47", "warn": 0.30, "params": { "min_pause_ms": 400 } },
+    "A-04": { "source": "measured", "reference": "4 spoken readings, 9-15 percent", "warn": 0.05, "params": { "min_pause_ms": 1000 } },
+    "A-05": { "source": "measured", "reference": "4 spoken readings, 0.12-0.14", "warn": 0.10 },
+    "A-06": { "source": "measured", "reference": "4 spoken readings, 5.6-6.4 syllables per second", "severity": "warning", "params": { "min": 5.6, "max": 6.4, "margin": 0.10 } },
+    "B-01": { "source": "measured", "reference": "4 spoken readings, 3.0-7.0 LU", "warn": 3.0 },
+    "B-02": { "source": "measured", "reference": "4 spoken readings, 3.1-12 dB", "warn": 3.5 },
+    "B-03": { "source": "experience", "reference": "best-practice target for spoken-word masters", "severity": "warning", "params": { "target_lufs": -18.9, "tolerance_lu": 0.5, "true_peak_dbtp": -1.0 } },
+    "R-01": { "source": "experience", "reference": "monotone roles heard at 8.2 and 8.5, others 9.6-12.7", "warn": 9.0, "params": { "min_voiced_frames": 150 } },
+    "R-02": { "source": "guess", "reference": "one role heard as staccato: lowest nPVI, highest contrast", "severity": "hint", "params": { "min_roles": 2, "min_segments": 3 } },
+    "R-03": { "source": "experience", "reference": "best-practice reading pace", "severity": "warning", "params": { "min_wpm": 120, "max_wpm": 132, "min_seconds": 30 } },
+    "O-01": { "source": "experience", "reference": "one direction per sentence beat a direction per paragraph", "severity": "hint", "params": { "max_sentences": 2, "max_words": 35 } },
+    "O-02": { "source": "guess", "reference": "derived from A-01, 125 words per minute", "warn": 4.0, "params": { "min_pause_ms": 700, "words_per_minute": 125, "min_minutes": 1.0 } },
+    "O-03": { "source": "experience", "severity": "warning", "params": { "min_pause_ms": 900 } },
+    "O-04": { "source": "guess", "severity": "hint", "params": { "max_share": 0.8, "min_says": 6 } },
+    "O-05": { "source": "guess", "reference": "derived from A-03", "severity": "hint", "params": { "min_pauses": 3 } }
+  },
+  "genres": {
+    "reading": { "rules": {} },
+    "drama": {
+      "rules": {
+        "A-01": { "source": "guess", "warn": 3.0, "error": 1.5 },
+        "A-02": { "source": "guess", "warn": 6.0 },
+        "A-04": { "source": "guess", "warn": 0.03 },
+        "B-01": { "source": "guess", "warn": 2.5 },
+        "B-02": { "source": "guess", "warn": 3.0 },
+        "O-02": { "source": "guess", "warn": 3.0 },
+        "O-04": { "source": "guess", "params": { "max_share": 0.9 } }
+      }
+    }
+  }
+}

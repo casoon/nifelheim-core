@@ -18,11 +18,11 @@ workspace = true
 [dependencies]
 # AudioBuffer/Samples: the signal checks read decoded PCM.
 nifelheim-audio = { path = "../nifelheim-audio" }
+# The ONML checks read the typed document.
+nifelheim-onml = { path = "../nifelheim-onml" }
 # Reports, limits and ratings are stored with the project and printed by the CLI.
 serde = { version = "1", features = ["derive"] }
+# The check profile is JSON; overlays are merged as JSON values.
+serde_json = "1"
 # Derive the rating error type.
 thiserror = "2"
-
-[dev-dependencies]
-# Reports are stored as JSON; the test proves they carry no text.
-serde_json = "1"

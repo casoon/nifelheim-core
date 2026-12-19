@@ -1,6 +1,6 @@
 //! Model service: catalog with compatibility, install, verify, remove (MOD-01..04, SEC-04/05).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use nifelheim_engine::Engine;
 use nifelheim_models::{
@@ -132,9 +132,10 @@ impl<E: Engine + 'static> Core<E> {
     /// (`<hub_dir>/models--<org>--<name>/snapshots/<pinned revision>/`) without any network
     /// access. Every file is hashed against the manifest (SEC-04/05) before it becomes visible in
     /// the model cache; a mismatch aborts and leaves nothing behind. Only the files named in the
-    /// manifest are taken over.
+    /// manifest are taken over, component files (a second repository, e.g. a speech tokenizer)
+    /// from their own snapshot.
     ///
-    /// `CoreError::NotFound` if the pinned revision is not in the hub cache.
+    /// `CoreError::NotFound` if a pinned revision is not in the hub cache.
     pub async fn import_model_from_hf_cache(
         &self,
         model_id: &str,
@@ -144,23 +145,18 @@ impl<E: Engine + 'static> Core<E> {
         let inner = &self.inner;
         let manifest = inner.registry.get(model_id)?.clone();
         manifest.validate()?;
-        let snapshot = hub_dir
-            .join(format!(
-                "models--{}",
-                manifest.source_repo.replace('/', "--")
-            ))
-            .join("snapshots")
-            .join(&manifest.revision);
-        if !tokio::fs::metadata(&snapshot)
-            .await
-            .is_ok_and(|m| m.is_dir())
-        {
-            return Err(CoreError::NotFound("hf cache snapshot"));
+        for s in manifest.sources() {
+            if !tokio::fs::metadata(hf_snapshot(hub_dir, s.source_repo, s.revision))
+                .await
+                .is_ok_and(|m| m.is_dir())
+            {
+                return Err(CoreError::NotFound("hf cache snapshot"));
+            }
         }
         inner.bus.emit(Event::ModelInstallStarted {
             model_id: manifest.id.clone(),
         });
-        let result = self.import_files(&manifest, &snapshot, mode).await;
+        let result = self.import_files(&manifest, hub_dir, mode).await;
         match &result {
             Ok(_) => {
                 inner.bus.emit(Event::ModelInstallFinished {
@@ -182,7 +178,7 @@ impl<E: Engine + 'static> Core<E> {
     async fn import_files(
         &self,
         manifest: &Manifest,
-        snapshot: &Path,
+        hub_dir: &Path,
         mode: ImportMode,
     ) -> Result<ImportReport, CoreError> {
         let inner = &self.inner;
@@ -193,12 +189,13 @@ impl<E: Engine + 'static> Core<E> {
             files_present: 0,
             bytes: 0,
         };
-        for f in &manifest.files {
-            let path = f.path.as_str().to_owned();
+        for s in manifest.sources() {
+            let f = s.file;
+            let path = s.local.as_str().to_owned();
             let Some(sha) = f.sha256.as_deref() else {
                 return Err(ModelError::UnverifiableFile { path }.into());
             };
-            let mut src = snapshot.to_path_buf();
+            let mut src = hf_snapshot(hub_dir, s.source_repo, s.revision);
             src.extend(f.path.components());
             // Hub snapshots hold symlinks into `blobs/`; work on the real file.
             let src = tokio::fs::canonicalize(&src)
@@ -213,7 +210,7 @@ impl<E: Engine + 'static> Core<E> {
             }
             report.bytes += meta.len();
 
-            let dest = inner.cache.file_path(manifest, f);
+            let dest = inner.cache.local_path(manifest, &s.local);
             if matches!(sha256_file(&dest).await, Ok(h) if h == sha) {
                 report.files_present += 1;
                 continue;
@@ -287,4 +284,12 @@ impl<E: Engine + 'static> Core<E> {
         tracing::info!(model_id = %manifest.id, "model removed");
         Ok(())
     }
+}
+
+/// `<hub_dir>/models--<org>--<name>/snapshots/<revision>` of a Hugging Face hub cache.
+fn hf_snapshot(hub_dir: &Path, repo: &str, revision: &str) -> PathBuf {
+    hub_dir
+        .join(format!("models--{}", repo.replace('/', "--")))
+        .join("snapshots")
+        .join(revision)
 }

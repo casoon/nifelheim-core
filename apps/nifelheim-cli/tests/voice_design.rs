@@ -64,6 +64,7 @@ impl Env {
             },
             min_macos: None,
             fixed_voices: Vec::new(),
+            components: Vec::new(),
         };
         std::fs::write(manifests.join("mock.json"), m.to_json().unwrap()).unwrap();
         Self {

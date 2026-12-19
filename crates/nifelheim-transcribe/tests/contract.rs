@@ -263,7 +263,7 @@ async fn whisper_cpp_adapter_runs_the_installed_binary_with_the_test_model() {
 /// Real recognition: needs a real ggml model, e.g.
 /// `NIFELHEIM_WHISPER_MODEL=~/models/ggml-base.bin cargo test -p nifelheim-transcribe -- --ignored`.
 /// Transcribes whisper.cpp's English sample `jfk.wav` and looks for a known phrase. Not run
-/// in the automatic gate; not yet run on a real model.
+/// in the automatic gate.
 #[tokio::test]
 #[ignore = "needs a real whisper.cpp model (NIFELHEIM_WHISPER_MODEL)"]
 async fn whisper_cpp_recognizes_the_sample_with_a_real_model() {
@@ -276,4 +276,42 @@ async fn whisper_cpp_recognizes_the_sample_with_a_real_model() {
         .await
         .unwrap();
     assert!(t.text().to_lowercase().contains("fellow americans"));
+}
+
+/// Long audio is cut at pauses: four copies of `jfk.wav` with a second of silence between
+/// them (about 48 s, more than one whisper.cpp window) must come back with all four phrases,
+/// in order and with time stamps inside the input. Needs a real model and `ffmpeg`.
+#[tokio::test]
+#[ignore = "needs a real whisper.cpp model (NIFELHEIM_WHISPER_MODEL) and ffmpeg"]
+async fn whisper_cpp_keeps_every_sentence_of_long_audio() {
+    let model = std::env::var("NIFELHEIM_WHISPER_MODEL").expect("NIFELHEIM_WHISPER_MODEL");
+    let bin = whisper_cli().expect("whisper-cli");
+    let sample = "/opt/homebrew/share/whisper.cpp/jfk.wav";
+    let dir = tempfile::tempdir().unwrap();
+    let long = dir.path().join("long.wav");
+    let filter = "[0:a]apad=pad_dur=1,asplit=4[a0][a1][a2][a3];\
+                  [a0][a1][a2][a3]concat=n=4:v=0:a=1[out]";
+    let ok = std::process::Command::new("ffmpeg")
+        .args(["-nostdin", "-v", "error", "-y", "-i", sample])
+        .args(["-filter_complex", filter, "-map", "[out]"])
+        .arg(&long)
+        .status()
+        .unwrap()
+        .success();
+    assert!(ok);
+    let t = WhisperCpp::new(bin, model)
+        .unwrap()
+        .transcribe(TranscribeRequest::new(&long, Some("en")))
+        .await
+        .unwrap();
+    assert_eq!(
+        t.text().to_lowercase().matches("fellow americans").count(),
+        4
+    );
+    assert!(
+        t.segments
+            .windows(2)
+            .all(|w| w[0].start_ms <= w[1].start_ms)
+    );
+    assert!(t.segments.iter().all(|s| s.end_ms <= 48_000));
 }

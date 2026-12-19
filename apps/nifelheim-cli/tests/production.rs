@@ -109,6 +109,7 @@ fn manifest(id: &str, repo: &str, rev: &str, sha: String) -> Manifest {
         },
         min_macos: None,
         fixed_voices: Vec::new(),
+        components: Vec::new(),
     }
 }
 

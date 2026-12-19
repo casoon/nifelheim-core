@@ -83,6 +83,32 @@ pub fn valid_fixed_voice_id(id: &str) -> bool {
             .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-'))
 }
 
+/// Files from a second repository the model needs (for example a speech tokenizer published
+/// on its own), installed under `mount/` inside the model directory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Component {
+    /// Directory inside the model directory the files are placed in.
+    pub mount: SafePath,
+    pub source_repo: String,
+    /// Pinned 40-hex commit revision.
+    pub revision: String,
+    /// Paths relative to the component repository's snapshot root.
+    pub files: Vec<ManifestFile>,
+    pub license: License,
+}
+
+/// One file to install: where it is downloaded from and where it lands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceFile<'a> {
+    pub source_repo: &'a str,
+    pub revision: &'a str,
+    /// Size, hash and path relative to its repository's snapshot root.
+    pub file: &'a ManifestFile,
+    /// Path relative to the model directory.
+    pub local: SafePath,
+}
+
 /// Runtime the model needs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -123,6 +149,9 @@ pub struct Manifest {
     /// Built-in speakers (ADR 0020). Non-empty exactly when `capabilities` has `fixed_voice`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fixed_voices: Vec<FixedVoice>,
+    /// Files from further repositories, each under its own `mount` directory.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub components: Vec<Component>,
 }
 
 impl Manifest {
@@ -153,11 +182,34 @@ impl Manifest {
             .map_err(|_| ModelError::InvalidManifest("model reference"))
     }
 
+    /// Every file of the model directory: the main snapshot, then each component's files under
+    /// its `mount`.
+    pub fn sources(&self) -> Vec<SourceFile<'_>> {
+        let main = self.files.iter().map(|f| SourceFile {
+            source_repo: &self.source_repo,
+            revision: &self.revision,
+            file: f,
+            local: f.path.clone(),
+        });
+        let parts = self.components.iter().flat_map(|c| {
+            c.files.iter().filter_map(move |f| {
+                let local = SafePath::new(format!("{}/{}", c.mount.as_str(), f.path.as_str()));
+                Some(SourceFile {
+                    source_repo: &c.source_repo,
+                    revision: &c.revision,
+                    file: f,
+                    local: local.ok()?,
+                })
+            })
+        });
+        main.chain(parts).collect()
+    }
+
     /// Whether every file has a known size and SHA-256.
     pub fn is_fully_verifiable(&self) -> bool {
-        self.files
+        self.sources()
             .iter()
-            .all(|f| f.sha256.is_some() && f.size_bytes.is_some())
+            .all(|s| s.file.sha256.is_some() && s.file.size_bytes.is_some())
     }
 
     pub fn validate(&self) -> Result<(), ModelError> {
@@ -184,15 +236,49 @@ impl Manifest {
         if self.files.is_empty() {
             return Err(bad("no files"));
         }
+        for c in &self.components {
+            ModelRef::new(&c.source_repo, self.variant, &c.revision)
+                .map_err(|_| bad("component reference"))?;
+            if c.revision.len() != 40 || !is_lower_hex(&c.revision) {
+                return Err(bad("component revision must be a 40-hex commit"));
+            }
+            if c.files.is_empty() || c.license.spdx.trim().is_empty() {
+                return Err(bad("component files or license"));
+            }
+            let mount = c.mount.as_str();
+            let prefix = format!("{mount}/");
+            if self.files.iter().any(|f| {
+                let p = f.path.as_str();
+                p == mount || p.starts_with(&prefix)
+            }) {
+                return Err(bad("component mount overlaps model files"));
+            }
+        }
+        let sources = self.sources();
+        let expected =
+            self.files.len() + self.components.iter().map(|c| c.files.len()).sum::<usize>();
+        if sources.len() != expected {
+            return Err(bad("component path too long"));
+        }
         let mut seen = HashSet::new();
-        for f in &self.files {
-            if !seen.insert(f.path.as_str()) {
+        for s in &sources {
+            if !seen.insert(s.local.as_str()) {
                 return Err(bad("duplicate file path"));
             }
-            if let Some(h) = &f.sha256
+            if let Some(h) = &s.file.sha256
                 && !(h.len() == 64 && is_lower_hex(h))
             {
                 return Err(bad("sha256 must be 64 lowercase hex chars"));
+            }
+        }
+        // A file may not sit where another file needs a directory.
+        for path in &seen {
+            let mut dir = *path;
+            while let Some((parent, _)) = dir.rsplit_once('/') {
+                if seen.contains(parent) {
+                    return Err(bad("file path used as directory"));
+                }
+                dir = parent;
             }
         }
         if self.license.spdx.trim().is_empty() {
@@ -274,6 +360,63 @@ mod tests {
             .unwrap()
             .replace("model.safetensors", "../x");
         assert!(Manifest::from_json(&json).is_err());
+    }
+
+    fn component(mount: &str, path: &str) -> Component {
+        Component {
+            mount: SafePath::new(mount).unwrap(),
+            source_repo: "mlx-community/S3TokenizerV3".into(),
+            revision: "b143914b3e912278104824da706edc9c2d317c4e".into(),
+            files: vec![ManifestFile {
+                path: SafePath::new(path).unwrap(),
+                size_bytes: Some(1),
+                sha256: Some("a".repeat(64)),
+            }],
+            license: License {
+                spdx: "Apache-2.0".into(),
+                notice: String::new(),
+            },
+        }
+    }
+
+    #[test]
+    fn components_are_optional_mounted_and_validated() {
+        assert!(sample().components.is_empty());
+        assert!(!sample().to_json().unwrap().contains("components"));
+
+        let mut ok = sample();
+        ok.components = vec![component("speech_tokenizer", "model.safetensors")];
+        ok.validate().unwrap();
+        assert_eq!(Manifest::from_json(&ok.to_json().unwrap()).unwrap(), ok);
+        let last = ok.sources().pop().unwrap();
+        assert_eq!(last.local.as_str(), "speech_tokenizer/model.safetensors");
+        assert_eq!(last.file.path.as_str(), "model.safetensors");
+        assert_eq!(last.source_repo, "mlx-community/S3TokenizerV3");
+
+        // Overlap with the main snapshot, a file used as a directory, bad pins.
+        let main = sample().files[0].path.as_str().to_owned();
+        let mut overlap = sample();
+        overlap.components = vec![component(&main, "x")];
+        let mut nested = sample();
+        nested.components = vec![component("a", "b"), component("a/b", "c")];
+        let mut unpinned = sample();
+        unpinned.components = vec![component("tok", "m")];
+        unpinned.components[0].revision = "main".into();
+        let mut unlicensed = sample();
+        unlicensed.components = vec![component("tok", "m")];
+        unlicensed.components[0].license.spdx = " ".into();
+        let mut empty = sample();
+        empty.components = vec![component("tok", "m")];
+        empty.components[0].files.clear();
+        for bad in [overlap, nested, unpinned, unlicensed, empty] {
+            assert!(bad.validate().is_err());
+        }
+
+        let mut unverifiable = sample();
+        unverifiable.components = vec![component("tok", "m")];
+        unverifiable.components[0].files[0].sha256 = None;
+        unverifiable.validate().unwrap();
+        assert!(!unverifiable.is_fully_verifiable());
     }
 
     fn voice(id: &str, default: bool) -> FixedVoice {

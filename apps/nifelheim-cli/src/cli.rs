@@ -112,6 +112,10 @@ pub enum Command {
     /// Signal checks on audio files (peak, clipping, silence, duration).
     #[command(subcommand)]
     Quality(QualityCommand),
+    /// Check a book against the check profile: ONML rules before rendering, audio rules over the
+    /// rendered chapters, optionally the text of every segment. Errors block the export.
+    #[command(subcommand)]
+    Check(CheckCommand),
     /// Check the installation: uv, Python, worker, ffmpeg, whisper-cli, platform, RAM, data
     /// directory, terms and models. Each check says ok, warn or fail and how to fix it; exit 1
     /// if any check fails.
@@ -248,6 +252,112 @@ pub enum QualityCommand {
         #[arg(long, value_name = "N")]
         expected_chars: Option<usize>,
     },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum GenreArg {
+    /// One narrator reads (the default for a single narrator casting).
+    Reading,
+    /// An ensemble plays (the default for an ensemble casting).
+    Drama,
+}
+
+/// Which profile a check uses.
+#[derive(Debug, Args)]
+pub struct CheckProfileOpts {
+    /// Check profile overlay (JSON): replaces single values of the shipped profile, after the
+    /// project's `check-profile.json`.
+    #[arg(long, value_name = "FILE")]
+    pub profile: Option<PathBuf>,
+    /// Section of the profile; default: from the casting (reading for a single narrator).
+    #[arg(long, value_enum)]
+    pub genre: Option<GenreArg>,
+}
+
+#[derive(Debug, Args)]
+pub struct CheckBookArgs {
+    #[command(flatten)]
+    pub book: BookArgs,
+    #[command(flatten)]
+    pub profile: CheckProfileOpts,
+    /// Also compare every stored segment with its target text. Needs an installed whisper.cpp
+    /// model (default lookup as for `--quality-check`); without one this part is reported as
+    /// skipped, never as passed.
+    #[arg(long)]
+    pub asr: bool,
+    /// Local whisper.cpp model file for the transcript comparison (implies `--asr`).
+    #[arg(long, value_name = "FILE")]
+    pub asr_model: Option<PathBuf>,
+    /// whisper.cpp binary.
+    #[arg(long, value_name = "FILE", default_value = "whisper-cli")]
+    pub asr_binary: PathBuf,
+    /// JSON object file name -> transcript text, answers the check instead of a model (testing).
+    #[arg(long, value_name = "FILE", hide = true)]
+    pub asr_fake: Option<PathBuf>,
+    /// Target loudness in LUFS for rule B-03; default: the profile's.
+    #[arg(long, value_name = "LUFS", allow_negative_numbers = true)]
+    pub lufs: Option<f64>,
+    /// True-peak ceiling in dBTP for rule B-03; default: the profile's.
+    #[arg(long, value_name = "DBTP", allow_negative_numbers = true)]
+    pub true_peak: Option<f64>,
+    /// Allowed distance from the target in LU for rule B-03; default: the profile's.
+    #[arg(long, value_name = "LU")]
+    pub tolerance: Option<f64>,
+    #[arg(long, value_name = "MS")]
+    pub chapter_gap_ms: Option<u32>,
+}
+
+#[derive(Debug, Args)]
+pub struct CheckOnmlArgs {
+    /// The ONML file. Read only.
+    pub file: PathBuf,
+    #[command(flatten)]
+    pub profile: CheckProfileOpts,
+}
+
+#[derive(Debug, Args)]
+pub struct CheckAudioArgs {
+    /// A WAV file: one chapter, one voice. Judged as it is (no master gain).
+    pub file: PathBuf,
+    #[command(flatten)]
+    pub profile: CheckProfileOpts,
+}
+
+#[derive(Debug, Args)]
+pub struct CheckReleaseArgs {
+    #[command(flatten)]
+    pub book: BookArgs,
+    /// Finding to release, as printed: `<rule>@<scope>`, for example `A-01@chapter:c1`.
+    #[arg(long, value_name = "KEY")]
+    pub key: String,
+    /// Why the finding is acceptable; kept in the project.
+    #[arg(long, value_name = "TEXT")]
+    pub reason: String,
+    #[arg(long, value_name = "MS")]
+    pub chapter_gap_ms: Option<u32>,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum CheckCommand {
+    /// Check a book of a project. Exit 3 if an error finding is not released.
+    Book(CheckBookArgs),
+    /// The ONML rules (O-01 to O-05) of a file; no project needed. Exit 3 on error findings.
+    Onml(CheckOnmlArgs),
+    /// The audio rules on one WAV file, as it is; no project needed. Exit 3 on error findings.
+    Audio(CheckAudioArgs),
+    /// Release one finding for the current state of the book. Only a person; any change to text,
+    /// voice or montage voids it.
+    Release(CheckReleaseArgs),
+    /// The releases of a project, also outdated ones.
+    Releases(BookProjectArgs),
+}
+
+/// Only the project.
+#[derive(Debug, Args)]
+pub struct BookProjectArgs {
+    /// Project id.
+    #[arg(long, value_name = "ID")]
+    pub project: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -1123,6 +1233,7 @@ pub struct RenderOpts {
     #[arg(long)]
     pub retry_failed: bool,
     /// Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded.
+    /// Default with `--quality-check`: an installed `ggml-*.bin` in the data directory.
     #[arg(long, value_name = "FILE")]
     pub asr_model: Option<PathBuf>,
     /// whisper.cpp binary.
@@ -1248,9 +1359,12 @@ pub struct BookExportArgs {
     pub no_ai_disclosure: bool,
     #[arg(long, value_name = "MS")]
     pub chapter_gap_ms: Option<u32>,
-    /// Export although segments are unchecked, outdated or faulty; the reason is logged in the project.
+    /// Export although segments are unchecked, outdated or faulty, or check errors are open; the reason is logged in the project.
     #[arg(long, value_name = "REASON")]
     pub override_reason: Option<String>,
+    /// Check profile overlay (JSON) for the check that runs before the export.
+    #[arg(long, value_name = "FILE")]
+    pub check_profile: Option<PathBuf>,
 }
 
 /// Project a dialog command works on.

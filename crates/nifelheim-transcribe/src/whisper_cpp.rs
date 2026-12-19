@@ -1,5 +1,9 @@
 //! Adapter for the whisper.cpp command line (`whisper-cli`): local, offline, no download. The
 //! model file must exist on disk; the adapter never fetches one.
+//!
+//! Audio longer than one piece (25 s by default) is cut at pauses with the system `ffmpeg`
+//! and recognized piece by piece: on long input whisper.cpp can skip whole sentences at a
+//! change of its 30-second window.
 
 use std::{
     path::{Path, PathBuf},
@@ -12,7 +16,8 @@ use serde_json::Value;
 use tokio::process::Command;
 
 use crate::{
-    TranscribeError, TranscribeRequest, Transcriber, Transcript, TranscriptSegment, codes,
+    TranscribeError, TranscribeRequest, Transcriber, Transcript, TranscriptSegment, codes, segment,
+    wav_duration_ms,
 };
 
 const AUDIO_EXTENSIONS: [&str; 4] = ["wav", "mp3", "flac", "ogg"];
@@ -23,6 +28,7 @@ pub struct WhisperCpp {
     model: PathBuf,
     threads: Option<u32>,
     timeout: Duration,
+    max_piece: Duration,
 }
 
 impl WhisperCpp {
@@ -44,6 +50,7 @@ impl WhisperCpp {
             model,
             threads: None,
             timeout: Duration::from_secs(1_800),
+            max_piece: Duration::from_secs(25),
         })
     }
 
@@ -53,9 +60,17 @@ impl WhisperCpp {
         self
     }
 
+    /// Limit for the whole transcription, all pieces together.
     #[must_use]
     pub fn timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
+        self
+    }
+
+    /// Longest piece handed to whisper.cpp at once; keep it below its 30-second window.
+    #[must_use]
+    pub fn max_piece(mut self, max_piece: Duration) -> Self {
+        self.max_piece = max_piece;
         self
     }
 
@@ -126,25 +141,66 @@ impl Transcriber for WhisperCpp {
         if !supported {
             return Err(TranscribeError::invalid(codes::AUDIO_UNSUPPORTED));
         }
+        tokio::time::timeout(self.timeout, self.run(&request.audio, language))
+            .await
+            .map_err(|_| TranscribeError::worker(codes::TIMEOUT))?
+    }
+}
+
+impl WhisperCpp {
+    /// Recognizes `audio`, cut into pieces if it is longer than `max_piece`. Child processes
+    /// are killed when the future is dropped at the deadline.
+    async fn run(&self, audio: &Path, language: &str) -> Result<Transcript, TranscribeError> {
+        let max_ms = u64::try_from(self.max_piece.as_millis()).unwrap_or(u64::MAX);
+        let short_wav = audio
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("wav"))
+            && wav_duration_ms(audio).is_ok_and(|d| d <= max_ms);
+        if short_wav {
+            return self.run_once(audio, language).await;
+        }
+        let (pauses, duration) = segment::detect_pauses(audio).await?;
+        let pieces = segment::plan_pieces(&pauses, duration, max_ms);
+        if pieces.len() == 1 {
+            return self.run_once(audio, language).await;
+        }
+        let dir = tempfile::tempdir().map_err(|_| TranscribeError::worker(codes::WORKER_FAILED))?;
+        let mut whole = Transcript {
+            language: String::new(),
+            segments: Vec::new(),
+        };
+        for (i, &piece) in pieces.iter().enumerate() {
+            let wav = dir.path().join(format!("piece-{i}.wav"));
+            segment::cut_piece(audio, piece, &wav).await?;
+            let part = self.run_once(&wav, language).await?;
+            if whole.language.is_empty() {
+                whole.language = part.language;
+            }
+            whole
+                .segments
+                .extend(part.segments.into_iter().map(|s| TranscriptSegment {
+                    start_ms: (s.start_ms + piece.0).min(piece.1),
+                    end_ms: (s.end_ms + piece.0).min(piece.1),
+                    text: s.text,
+                }));
+        }
+        Ok(whole)
+    }
+
+    /// One run of `whisper-cli` on `audio`.
+    async fn run_once(&self, audio: &Path, language: &str) -> Result<Transcript, TranscribeError> {
         let dir = tempfile::tempdir().map_err(|_| TranscribeError::worker(codes::WORKER_FAILED))?;
         let out = dir.path().join("out");
-        let mut child = self
-            .command(&request.audio, language, &out)
-            .spawn()
+        let status = self
+            .command(audio, language, &out)
+            .status()
+            .await
             .map_err(|e| match e.kind() {
                 std::io::ErrorKind::NotFound => {
                     TranscribeError::new(ErrorClass::InvalidInput, codes::BINARY_MISSING)
                 }
                 _ => TranscribeError::worker(codes::WORKER_FAILED),
             })?;
-        let status = match tokio::time::timeout(self.timeout, child.wait()).await {
-            Ok(Ok(s)) => s,
-            Ok(Err(_)) => return Err(TranscribeError::worker(codes::WORKER_FAILED)),
-            Err(_) => {
-                let _ = child.kill().await;
-                return Err(TranscribeError::worker(codes::TIMEOUT));
-            }
-        };
         if !status.success() {
             return Err(TranscribeError::worker(codes::WORKER_FAILED));
         }

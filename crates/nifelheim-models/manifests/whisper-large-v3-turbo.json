@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "whisper-large-v3-turbo",
+  "variant": "base",
+  "quantization": "f16",
+  "display_name": "Whisper large-v3-turbo (whisper.cpp)",
+  "source_repo": "ggerganov/whisper.cpp",
+  "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
+  "files": [
+    {
+      "path": "ggml-large-v3-turbo.bin",
+      "size_bytes": 1624555275,
+      "sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"
+    }
+  ],
+  "size_bytes": 1624555275,
+  "license": {
+    "spdx": "MIT",
+    "notice": "MIT per model card (OpenAI Whisper weights, converted to ggml by the whisper.cpp project). Speech recognition only: used for the transcript comparison and reference transcripts, never to generate speech."
+  },
+  "commercial_status": "allowed",
+  "languages": [
+    "de",
+    "en"
+  ],
+  "capabilities": [
+    "asr"
+  ],
+  "peak_ram_mb": 2000,
+  "runtime": {
+    "name": "whisper.cpp",
+    "tested_version": "1.9.6"
+  },
+  "min_macos": null
+}

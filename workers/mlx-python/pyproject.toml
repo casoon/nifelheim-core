@@ -34,6 +34,8 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+# Model code taken from mlx-audio-plus, kept close to its source for later comparison.
+extend-exclude = ["src/nifelheim_worker/cosyvoice3"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "PT"]

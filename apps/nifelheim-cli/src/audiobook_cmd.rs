@@ -2,7 +2,12 @@
 //! adapter over `nifelheim_core::audiobook`. Output carries segment ids, codes, counts and
 //! hashes, never manuscript text or paths (NFR-08).
 
-use std::{collections::BTreeSet, io::Read, path::Path, sync::atomic::Ordering};
+use std::{
+    collections::BTreeSet,
+    io::Read,
+    path::{Path, PathBuf},
+    sync::atomic::Ordering,
+};
 
 use nifelheim_audio::{LoudnessTarget, MasterFormat};
 use nifelheim_audiobook::{MAX_CASTING_BYTES, parse_casting};
@@ -11,12 +16,13 @@ use nifelheim_core::audiobook::{
     BookStatus, ExportReport, ExportRequest, ListeningRating, MontageOptions, RenderOutcome,
     RenderPlan, RenderRequest, RetryPolicy, RunOptions, Verdict,
 };
-use nifelheim_domain::ProjectId;
+use nifelheim_domain::{Capability, ProjectId};
+use nifelheim_models::{Manifest, ModelCache, Registry};
 use nifelheim_onml::Document;
 use nifelheim_transcribe::{
     FakeTranscriber, TranscribeError, TranscribeRequest, Transcriber, Transcript, WhisperCpp,
 };
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::{
     cli::{
@@ -212,8 +218,52 @@ async fn plan(ctx: &Ctx, a: BookPlanArgs) -> Result<(), CliError> {
     plan_blocked(&plan)
 }
 
-fn asr_of(a: &RenderOpts) -> Result<Option<Asr>, CliError> {
-    asr_from(a.asr_fake.as_deref(), a.asr_model.as_deref(), &a.asr_binary)
+/// The speech recognizer preferred by the default lookup.
+const WHISPER_DEFAULT: &str = "whisper-large-v3-turbo";
+
+/// The installed, verified recognizer of the catalogue for `--quality-check` without
+/// `--asr-model`: `whisper-large-v3-turbo` first, then the other `asr` models by id. A model
+/// counts only when the cache check passes (receipt or full hash check), so a damaged or
+/// unknown file is never used. `None` if there is none.
+pub(crate) async fn default_asr_model(data_dir: &Path, registry: &Registry) -> Option<PathBuf> {
+    let cache = ModelCache::new(data_dir.join(nifelheim_core::MODELS_DIR));
+    let mut asr: Vec<&Manifest> = registry
+        .list()
+        .iter()
+        .filter(|m| m.capabilities.contains(&Capability::Asr) && m.files.len() == 1)
+        .collect();
+    asr.sort_by_key(|m| (m.id != WHISPER_DEFAULT, m.id.clone()));
+    for m in asr {
+        if cache.check_for_start(m).await.is_ok() {
+            return Some(cache.file_path(m, &m.files[0]));
+        }
+    }
+    None
+}
+
+/// The recognizer of a render run and what to tell about it: `--asr-fake`, `--asr-model`, else the
+/// installed default model if `--quality-check` is set.
+async fn asr_of(ctx: &Ctx, a: &RenderOpts) -> Result<(Option<Asr>, Value), CliError> {
+    let mut model = a.asr_model.clone();
+    let mut defaulted = false;
+    if a.quality_check && model.is_none() && a.asr_fake.is_none() {
+        model = default_asr_model(&ctx.data_dir, &ctx.registry).await;
+        defaulted = model.is_some();
+    }
+    let asr = asr_from(a.asr_fake.as_deref(), model.as_deref(), &a.asr_binary)?;
+    let info = match (&asr, &model) {
+        _ if !a.quality_check => json!({"transcript_check": false}),
+        (None, _) => {
+            json!({"transcript_check": false, "reason": "no whisper.cpp model installed; signal checks only"})
+        }
+        (Some(Asr::Fake(_)), _) => json!({"transcript_check": true, "model": "fake"}),
+        (Some(_), m) => json!({
+            "transcript_check": true,
+            "model": m.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy()),
+            "model_default": defaulted,
+        }),
+    };
+    Ok((asr, info))
 }
 
 /// The recognizer of `--asr-fake` (testing) or `--asr-model`; `None` if neither is given.
@@ -264,7 +314,7 @@ pub(crate) async fn render_with(ctx: &Ctx, a: &RenderOpts, source: Source) -> Re
     if a.max_attempts == 0 || a.max_attempts > 20 {
         return Err(CliError::invalid("--max-attempts must be 1 to 20"));
     }
-    let asr = asr_of(a)?;
+    let (asr, asr_info) = asr_of(ctx, a).await?;
     if asr.is_some() && !a.quality_check {
         return Err(CliError::invalid(
             "the transcript comparison needs --quality-check",
@@ -302,7 +352,7 @@ pub(crate) async fn render_with(ctx: &Ctx, a: &RenderOpts, source: Source) -> Re
     session.shutdown().await;
     watcher.abort();
     let out = out?;
-    print_render(ctx.json, &out);
+    print_render(ctx.json, &out, &asr_info);
     let Some(report) = &out.report else {
         return plan_blocked(&out.plan);
     };
@@ -329,18 +379,24 @@ pub(crate) async fn render_with(ctx: &Ctx, a: &RenderOpts, source: Source) -> Re
     Ok(())
 }
 
-pub(crate) fn print_render(json_out: bool, out: &RenderOutcome) {
+pub(crate) fn print_render(json_out: bool, out: &RenderOutcome, asr: &Value) {
     if json_out {
         print_json(&json!({
             "ok": out.report.as_ref().is_some_and(|r| r.review.is_empty() && r.failed.is_none() && !r.interrupted),
             "plan": {"speech_id": out.plan.speech_id, "montage_id": out.plan.montage_id, "findings": out.plan.findings},
             "report": out.report,
+            "asr": asr,
         }));
         return;
     }
     match &out.report {
         None => print_plan(&out.plan),
         Some(r) => {
+            if let Some(reason) = asr.get("reason").and_then(Value::as_str) {
+                println!("transcript check skipped: {reason}");
+            } else if let Some(m) = asr.get("model").and_then(Value::as_str) {
+                println!("transcript check: {m}");
+            }
             println!("rendered {}", r.rendered.len());
             println!("reused {}", r.reused.len());
             r.held.iter().for_each(|s| println!("held {s}"));
@@ -484,6 +540,17 @@ async fn export(ctx: &Ctx, a: BookExportArgs) -> Result<(), CliError> {
         out_dir: a.out_dir.clone(),
         replace_existing: a.replace_existing,
         override_reason: a.override_reason.clone(),
+        check_overlays: match &a.check_profile {
+            Some(p) => vec![
+                String::from_utf8(read_limited(
+                    p,
+                    nifelheim_quality::MAX_PROFILE_BYTES as u64,
+                    "check profile",
+                )?)
+                .map_err(|_| CliError::invalid("check profile: not UTF-8"))?,
+            ],
+            None => Vec::new(),
+        },
         ..ExportRequest::default()
     };
     let session = ctx.open_idle().await?;
@@ -508,6 +575,21 @@ async fn export(ctx: &Ctx, a: BookExportArgs) -> Result<(), CliError> {
                 format!(
                     "{} segment(s) block the export; fix them or pass --override-reason",
                     blockers.len()
+                ),
+            ))
+        }
+        Err(nifelheim_core::CoreError::CheckBlocked(keys)) => {
+            if ctx.json {
+                print_json(&json!({"ok": false, "check_blockers": keys}));
+            } else {
+                keys.iter().for_each(|k| println!("check blocker {k}"));
+            }
+            Err(CliError::new(
+                EXIT_INVALID_INPUT,
+                "check_blocked",
+                format!(
+                    "{} check finding(s) block the export; release them with `check release` or pass --override-reason",
+                    keys.len()
                 ),
             ))
         }
@@ -718,4 +800,78 @@ async fn anomalies(ctx: &Ctx, a: BookAnomaliesArgs) -> Result<(), CliError> {
     }
     println!("anomalies {}", found.len());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A catalogue with one recognizer and one speech model, each a single file `payload`.
+    async fn catalogue(payload: &[u8]) -> Registry {
+        let t = tempfile::tempdir().unwrap();
+        let f = t.path().join("f");
+        std::fs::write(&f, payload).unwrap();
+        let sha = nifelheim_models::sha256_file(&f).await.unwrap();
+        let manifest = |id: &str, repo: &str, cap: &str| {
+            Manifest::from_json(&format!(
+                r#"{{"schema_version":1,"id":"{id}","variant":"base","quantization":"f16",
+                "display_name":"{id}","source_repo":"{repo}",
+                "revision":"{rev}","files":[{{"path":"m.bin","size_bytes":{len},"sha256":"{sha}"}}],
+                "size_bytes":null,"license":{{"spdx":"MIT","notice":"test"}},
+                "commercial_status":"allowed","languages":["de"],"capabilities":["{cap}"],
+                "peak_ram_mb":100,"runtime":{{"name":"test","tested_version":"1"}},"min_macos":null}}"#,
+                rev = "a".repeat(40),
+                len = payload.len(),
+            ))
+            .unwrap()
+        };
+        Registry::from_manifests(vec![
+            manifest("tts-model", "test/tts", "tts"),
+            manifest("whisper-other", "test/whisper-other", "asr"),
+            manifest(WHISPER_DEFAULT, "test/whisper", "asr"),
+        ])
+        .unwrap()
+    }
+
+    fn install(data_dir: &Path, registry: &Registry, id: &str, payload: &[u8]) -> PathBuf {
+        let cache = ModelCache::new(data_dir.join(nifelheim_core::MODELS_DIR));
+        let m = registry.get(id).unwrap();
+        let path = cache.file_path(m, &m.files[0]);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, payload).unwrap();
+        path
+    }
+
+    #[tokio::test]
+    async fn default_asr_model_is_none_without_an_installed_recognizer() {
+        let t = tempfile::tempdir().unwrap();
+        let r = catalogue(b"weights").await;
+        assert_eq!(default_asr_model(t.path(), &r).await, None);
+        // A speech model is never taken as a recognizer.
+        install(t.path(), &r, "tts-model", b"weights");
+        assert_eq!(default_asr_model(t.path(), &r).await, None);
+    }
+
+    #[tokio::test]
+    async fn default_asr_model_prefers_large_v3_turbo() {
+        let t = tempfile::tempdir().unwrap();
+        let r = catalogue(b"weights").await;
+        install(t.path(), &r, "whisper-other", b"weights");
+        let other = default_asr_model(t.path(), &r).await;
+        assert!(
+            other
+                .unwrap()
+                .starts_with(t.path().join("models/test--whisper-other"))
+        );
+        let turbo = install(t.path(), &r, WHISPER_DEFAULT, b"weights");
+        assert_eq!(default_asr_model(t.path(), &r).await, Some(turbo));
+    }
+
+    #[tokio::test]
+    async fn a_damaged_recognizer_file_is_never_used() {
+        let t = tempfile::tempdir().unwrap();
+        let r = catalogue(b"weights").await;
+        install(t.path(), &r, WHISPER_DEFAULT, b"tampered");
+        assert_eq!(default_asr_model(t.path(), &r).await, None);
+    }
 }

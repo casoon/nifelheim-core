@@ -25,6 +25,7 @@ use crate::{
     error::ModelError,
     manifest::{Manifest, ManifestFile},
 };
+use nifelheim_domain::SafePath;
 
 /// Cache layout: `<root>/<source_repo with '/' -> '--'>/<revision>/<file path>`.
 /// Partial downloads live next to their target as `<file>.part`.
@@ -46,8 +47,13 @@ impl ModelCache {
     }
 
     pub fn file_path(&self, m: &Manifest, f: &ManifestFile) -> PathBuf {
+        self.local_path(m, &f.path)
+    }
+
+    /// Path of a file relative to the model directory (component files under their mount).
+    pub fn local_path(&self, m: &Manifest, local: &SafePath) -> PathBuf {
         let mut p = self.model_dir(m);
-        p.extend(f.path.components());
+        p.extend(local.components());
         p
     }
 
@@ -61,27 +67,28 @@ impl ModelCache {
         mut progress: impl FnMut(&str, Progress),
     ) -> Result<PathBuf, ModelError> {
         m.validate()?;
-        if let Some(f) = m.files.iter().find(|f| f.sha256.is_none()) {
+        let sources = m.sources();
+        if let Some(s) = sources.iter().find(|s| s.file.sha256.is_none()) {
             return Err(ModelError::UnverifiableFile {
-                path: f.path.as_str().to_string(),
+                path: s.local.as_str().to_string(),
             });
         }
-        for f in &m.files {
-            let sha = f.sha256.as_deref().unwrap_or_default();
-            let dest = self.file_path(m, f);
+        for s in &sources {
+            let sha = s.file.sha256.as_deref().unwrap_or_default();
+            let dest = self.local_path(m, &s.local);
             if file_matches(&dest, sha).await {
                 continue;
             }
             let url = format!(
                 "{}/{}/resolve/{}/{}",
                 base_url.trim_end_matches('/'),
-                m.source_repo,
-                m.revision,
-                f.path.as_str()
+                s.source_repo,
+                s.revision,
+                s.file.path.as_str()
             );
             downloader
-                .fetch(&url, &dest, sha, f.size_bytes, |p| {
-                    progress(f.path.as_str(), p);
+                .fetch(&url, &dest, sha, s.file.size_bytes, |p| {
+                    progress(s.local.as_str(), p);
                 })
                 .await?;
         }
@@ -97,13 +104,15 @@ impl ModelCache {
     async fn stamps(&self, m: &Manifest) -> Result<Vec<FileStamp>, ModelError> {
         #[cfg(unix)]
         use std::os::unix::fs::MetadataExt;
-        let mut files = Vec::with_capacity(m.files.len());
-        for f in &m.files {
-            let path = f.path.as_str().to_owned();
+        let sources = m.sources();
+        let mut files = Vec::with_capacity(sources.len());
+        for s in &sources {
+            let f = s.file;
+            let path = s.local.as_str().to_owned();
             if f.sha256.is_none() {
                 return Err(ModelError::UnverifiableFile { path });
             }
-            let meta = fs::symlink_metadata(self.file_path(m, f))
+            let meta = fs::symlink_metadata(self.local_path(m, &s.local))
                 .await
                 .map_err(|_| ModelError::MissingFile { path: path.clone() })?;
             if !meta.is_file() || f.size_bytes.is_some_and(|size| size != meta.len()) {
@@ -119,8 +128,10 @@ impl ModelCache {
         // A runtime can discover optional configuration files by name. Check the
         // directory inventory as well as the expected files' metadata.
         let root = self.model_dir(m);
-        let expected: std::collections::HashSet<_> =
-            m.files.iter().map(|file| self.file_path(m, file)).collect();
+        let expected: std::collections::HashSet<_> = sources
+            .iter()
+            .map(|s| self.local_path(m, &s.local))
+            .collect();
         let mut dirs = vec![root];
         while let Some(dir) = dirs.pop() {
             if !fs::symlink_metadata(&dir).await?.is_dir() {
@@ -159,12 +170,12 @@ impl ModelCache {
     pub async fn verify(&self, m: &Manifest) -> Result<(), ModelError> {
         m.validate()?;
         let files = self.stamps(m).await?;
-        for f in &m.files {
-            let path = f.path.as_str().to_string();
-            let Some(sha) = &f.sha256 else {
+        for s in &m.sources() {
+            let path = s.local.as_str().to_string();
+            let Some(sha) = &s.file.sha256 else {
                 return Err(ModelError::UnverifiableFile { path });
             };
-            let file = self.file_path(m, f);
+            let file = self.local_path(m, &s.local);
             if &sha256_file(&file).await? != sha {
                 return Err(ModelError::ChecksumMismatch { path });
             }
@@ -303,6 +314,53 @@ mod tests {
             .await
             .unwrap();
         cache.verify(&m).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn component_files_come_from_their_own_repo_and_are_verified() {
+        let contents: [&[u8]; 2] = [b"weights-weights", b"{\"cfg\":1}"];
+        let mut m = manifest(&contents);
+        let tokenizer: &[u8] = b"tokenizer-weights";
+        m.components = vec![crate::Component {
+            mount: SafePath::new("speech_tokenizer").unwrap(),
+            source_repo: "mlx-community/S3TokenizerV3".into(),
+            revision: "b143914b3e912278104824da706edc9c2d317c4e".into(),
+            files: vec![ManifestFile {
+                path: SafePath::new("model.safetensors").unwrap(),
+                size_bytes: Some(tokenizer.len() as u64),
+                sha256: Some(sha(tokenizer)),
+            }],
+            license: crate::License {
+                spdx: "Apache-2.0".into(),
+                notice: String::new(),
+            },
+        }];
+        let mut served = routes(&m, &contents);
+        served.insert(
+            "/mlx-community/S3TokenizerV3/resolve/b143914b3e912278104824da706edc9c2d317c4e/model.safetensors"
+                .into(),
+            tokenizer.to_vec(),
+        );
+        let (addr, _) = spawn(served).await;
+        let dir = tempfile::tempdir().unwrap();
+        let cache = ModelCache::new(dir.path());
+        let model_dir = cache
+            .install(
+                &m,
+                &Downloader::new().unwrap(),
+                &format!("http://{addr}"),
+                |_, _| {},
+            )
+            .await
+            .unwrap();
+        let file = model_dir.join("speech_tokenizer/model.safetensors");
+        assert_eq!(fs::read(&file).await.unwrap(), tokenizer);
+        cache.check_for_start(&m).await.unwrap();
+        fs::write(&file, b"tokenizer-WEIGHTS").await.unwrap();
+        assert!(matches!(
+            cache.verify(&m).await,
+            Err(ModelError::ChecksumMismatch { path }) if path == "speech_tokenizer/model.safetensors"
+        ));
     }
 
     #[tokio::test]

@@ -22,3 +22,11 @@ all = { level = "warn", priority = -1 }
 # Hashing 3-GB models in debug builds is otherwise ~20x slower (import, verify, acceptance runs).
 [profile.dev.package.sha2]
 opt-level = 3
+
+# The check measures minutes of audio per test (pitch, rhythm); unoptimized it takes minutes.
+[profile.dev.package.nifelheim-quality]
+opt-level = 3
+
+# Release builds of dist (dist-workspace.toml, .github/workflows/release.yml).
+[profile.dist]
+inherits = "release"

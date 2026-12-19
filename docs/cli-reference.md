@@ -42,6 +42,7 @@ Commands:
   serve          Local gateway: REST on loopback with a token and/or an MCP server. The process holds the data directory; other `nifelheim` processes reach it through the gateway
   bench          Reproducible benchmark suite over one or more models: RTF, load time, peak RAM, quality
   quality        Signal checks on audio files (peak, clipping, silence, duration)
+  check          Check a book against the check profile: ONML rules before rendering, audio rules over the rendered chapters, optionally the text of every segment. Errors block the export
   doctor         Check the installation: uv, Python, worker, ffmpeg, whisper-cli, platform, RAM, data directory, terms and models. Each check says ok, warn or fail and how to fix it; exit 1 if any check fails
   completions    Print a shell completion script to stdout
   worker         Where the model worker project is found
@@ -1521,7 +1522,7 @@ Options:
           Render again segments that failed the check in an earlier run
 
       --asr-model <FILE>
-          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded
+          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded. Default with `--quality-check`: an installed `ggml-*.bin` in the data directory
 
       --asr-binary <FILE>
           whisper.cpp binary
@@ -1672,7 +1673,8 @@ Options:
       --language <TAG>            BCP 47 language tag (`de`, `de-DE`); default: the language of the document
       --no-ai-disclosure          Leave out the AI disclosure ("KI-generierte Sprecherstimme") in the tags and the time map. Only a person may; it is on by default
       --chapter-gap-ms <MS>       
-      --override-reason <REASON>  Export although segments are unchecked, outdated or faulty; the reason is logged in the project
+      --override-reason <REASON>  Export although segments are unchecked, outdated or faulty, or check errors are open; the reason is logged in the project
+      --check-profile <FILE>      Check profile overlay (JSON) for the check that runs before the export
   -h, --help                      Print help
 ```
 
@@ -1885,7 +1887,7 @@ Options:
           Render again segments that failed the check in an earlier run
 
       --asr-model <FILE>
-          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded
+          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded. Default with `--quality-check`: an installed `ggml-*.bin` in the data directory
 
       --asr-binary <FILE>
           whisper.cpp binary
@@ -1990,7 +1992,7 @@ Options:
           Render again segments that failed the check in an earlier run
 
       --asr-model <FILE>
-          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded
+          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded. Default with `--quality-check`: an installed `ggml-*.bin` in the data directory
 
       --asr-binary <FILE>
           whisper.cpp binary
@@ -2391,7 +2393,7 @@ Options:
           Render again segments that failed the check in an earlier run
 
       --asr-model <FILE>
-          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded
+          Local whisper.cpp model file for the transcript comparison. Offline; nothing is downloaded. Default with `--quality-check`: an installed `ggml-*.bin` in the data directory
 
       --asr-binary <FILE>
           whisper.cpp binary
@@ -3688,6 +3690,186 @@ Options:
       --expected-chars <N>  Characters of the spoken text, to judge the duration
       --json                Machine-readable output: one JSON document on stdout, errors as JSON on stderr
   -h, --help                Print help
+```
+
+### `nifelheim check`
+
+```text
+Check a book against the check profile: ONML rules before rendering, audio rules over the rendered chapters, optionally the text of every segment. Errors block the export
+
+Usage: nifelheim check [OPTIONS] <COMMAND>
+
+Commands:
+  book      Check a book of a project. Exit 3 if an error finding is not released
+  onml      The ONML rules (O-01 to O-05) of a file; no project needed. Exit 3 on error findings
+  audio     The audio rules on one WAV file, as it is; no project needed. Exit 3 on error findings
+  release   Release one finding for the current state of the book. Only a person; any change to text, voice or montage voids it
+  releases  The releases of a project, also outdated ones
+  help      Print this message or the help of the given subcommand(s)
+
+Options:
+      --data-dir <DIR>  Data directory (database, model cache, projects). Default: ~/Library/Application Support/nifelheim [env: NIFELHEIM_DATA_DIR=]
+      --json            Machine-readable output: one JSON document on stdout, errors as JSON on stderr
+  -h, --help            Print help
+```
+
+#### `nifelheim check book`
+
+```text
+Check a book of a project. Exit 3 if an error finding is not released
+
+Usage: nifelheim check book [OPTIONS] --project <ID> --onml <FILE>
+
+Options:
+      --data-dir <DIR>
+          Data directory (database, model cache, projects). Default: ~/Library/Application Support/nifelheim
+          
+          [env: NIFELHEIM_DATA_DIR=]
+
+      --project <ID>
+          Project id; the casting, segment versions and exports live in the project directory
+
+      --json
+          Machine-readable output: one JSON document on stdout, errors as JSON on stderr
+
+      --onml <FILE>
+          The ONML document of the book. Read only
+
+      --profile <FILE>
+          Check profile overlay (JSON): replaces single values of the shipped profile, after the project's `check-profile.json`
+
+      --genre <GENRE>
+          Section of the profile; default: from the casting (reading for a single narrator)
+
+          Possible values:
+          - reading: One narrator reads (the default for a single narrator casting)
+          - drama:   An ensemble plays (the default for an ensemble casting)
+
+      --asr
+          Also compare every stored segment with its target text. Needs an installed whisper.cpp model (default lookup as for `--quality-check`); without one this part is reported as skipped, never as passed
+
+      --asr-model <FILE>
+          Local whisper.cpp model file for the transcript comparison (implies `--asr`)
+
+      --asr-binary <FILE>
+          whisper.cpp binary
+          
+          [default: whisper-cli]
+
+      --lufs <LUFS>
+          Target loudness in LUFS for rule B-03; default: the profile's
+
+      --true-peak <DBTP>
+          True-peak ceiling in dBTP for rule B-03; default: the profile's
+
+      --tolerance <LU>
+          Allowed distance from the target in LU for rule B-03; default: the profile's
+
+      --chapter-gap-ms <MS>
+          
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+#### `nifelheim check onml`
+
+```text
+The ONML rules (O-01 to O-05) of a file; no project needed. Exit 3 on error findings
+
+Usage: nifelheim check onml [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>
+          The ONML file. Read only
+
+Options:
+      --data-dir <DIR>
+          Data directory (database, model cache, projects). Default: ~/Library/Application Support/nifelheim
+          
+          [env: NIFELHEIM_DATA_DIR=]
+
+      --profile <FILE>
+          Check profile overlay (JSON): replaces single values of the shipped profile, after the project's `check-profile.json`
+
+      --genre <GENRE>
+          Section of the profile; default: from the casting (reading for a single narrator)
+
+          Possible values:
+          - reading: One narrator reads (the default for a single narrator casting)
+          - drama:   An ensemble plays (the default for an ensemble casting)
+
+      --json
+          Machine-readable output: one JSON document on stdout, errors as JSON on stderr
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+#### `nifelheim check audio`
+
+```text
+The audio rules on one WAV file, as it is; no project needed. Exit 3 on error findings
+
+Usage: nifelheim check audio [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>
+          A WAV file: one chapter, one voice. Judged as it is (no master gain)
+
+Options:
+      --data-dir <DIR>
+          Data directory (database, model cache, projects). Default: ~/Library/Application Support/nifelheim
+          
+          [env: NIFELHEIM_DATA_DIR=]
+
+      --profile <FILE>
+          Check profile overlay (JSON): replaces single values of the shipped profile, after the project's `check-profile.json`
+
+      --genre <GENRE>
+          Section of the profile; default: from the casting (reading for a single narrator)
+
+          Possible values:
+          - reading: One narrator reads (the default for a single narrator casting)
+          - drama:   An ensemble plays (the default for an ensemble casting)
+
+      --json
+          Machine-readable output: one JSON document on stdout, errors as JSON on stderr
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+#### `nifelheim check release`
+
+```text
+Release one finding for the current state of the book. Only a person; any change to text, voice or montage voids it
+
+Usage: nifelheim check release [OPTIONS] --project <ID> --onml <FILE> --key <KEY> --reason <TEXT>
+
+Options:
+      --data-dir <DIR>       Data directory (database, model cache, projects). Default: ~/Library/Application Support/nifelheim [env: NIFELHEIM_DATA_DIR=]
+      --project <ID>         Project id; the casting, segment versions and exports live in the project directory
+      --json                 Machine-readable output: one JSON document on stdout, errors as JSON on stderr
+      --onml <FILE>          The ONML document of the book. Read only
+      --key <KEY>            Finding to release, as printed: `<rule>@<scope>`, for example `A-01@chapter:c1`
+      --reason <TEXT>        Why the finding is acceptable; kept in the project
+      --chapter-gap-ms <MS>  
+  -h, --help                 Print help
+```
+
+#### `nifelheim check releases`
+
+```text
+The releases of a project, also outdated ones
+
+Usage: nifelheim check releases [OPTIONS] --project <ID>
+
+Options:
+      --data-dir <DIR>  Data directory (database, model cache, projects). Default: ~/Library/Application Support/nifelheim [env: NIFELHEIM_DATA_DIR=]
+      --project <ID>    Project id
+      --json            Machine-readable output: one JSON document on stdout, errors as JSON on stderr
+  -h, --help            Print help
 ```
 
 ### `nifelheim doctor`

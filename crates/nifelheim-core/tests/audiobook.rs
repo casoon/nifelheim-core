@@ -1707,3 +1707,292 @@ async fn anomalies_are_read_only_and_follow_the_plan_order() {
         .unwrap();
     assert_eq!(before, tree(dir.path()), "nothing was written");
 }
+
+// ---- Book check (ADR 0028) -------------------------------------------------------------
+
+/// A rendered, approved book whose project profile lets short synthetic chapters count.
+async fn checked_book(dir: &Path) -> (Fx, Document) {
+    let f = open(dir, None).await;
+    let doc = book("Der dritte Satz kommt nun.");
+    let (n, a) = (
+        voice(&f, dir, "erzaehler", true).await,
+        voice(&f, dir, "anna", true).await,
+    );
+    cast(&f, &doc, n, a).await;
+    f.core
+        .audiobook_render::<NoAsr>(f.project, &doc, &checked(), None)
+        .await
+        .unwrap();
+    for s in ["s1", "s2", "s3", "s4"] {
+        f.core
+            .audiobook_approve(f.project, s, 1, &nifelheim_core::Actor::human("t"))
+            .await
+            .unwrap();
+    }
+    (f, doc)
+}
+
+async fn project_root(f: &Fx) -> PathBuf {
+    f.core.open_project(f.project).await.unwrap().root
+}
+
+/// Chapters of a second count; the synthetic tones have no pause of 700 ms.
+const SHORT_SCOPES: &str = r#"{"measure":{"min_scope_seconds":0.5}}"#;
+
+fn check_request() -> nifelheim_core::audiobook::CheckRequest {
+    nifelheim_core::audiobook::CheckRequest::default()
+}
+
+#[tokio::test]
+async fn the_book_check_reports_findings_and_blocks_the_export_until_a_person_releases() {
+    let dir = tempfile::tempdir().unwrap();
+    let (f, doc) = checked_book(dir.path()).await;
+    // With the shipped profile the chapters are too short for statistics: nothing blocks.
+    let rep = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &check_request(), None)
+        .await
+        .unwrap();
+    assert!(
+        rep.passed && rep.scopes.iter().all(|s| !s.evaluated),
+        "{rep:?}"
+    );
+    assert_eq!(rep.transcript.status, "not_requested");
+    assert_eq!(rep.profile.genre, nifelheim_quality::Genre::Drama);
+    f.core
+        .audiobook_export(f.project, &doc, export_request())
+        .await
+        .unwrap();
+
+    std::fs::write(
+        project_root(&f).await.join("check-profile.json"),
+        SHORT_SCOPES,
+    )
+    .unwrap();
+    let rep = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &check_request(), None)
+        .await
+        .unwrap();
+    assert!(rep.scopes.iter().all(|s| s.evaluated), "{:?}", rep.scopes);
+    assert!(rep.profile.sources.contains(&"project"));
+    let a01 = rep
+        .findings
+        .iter()
+        .find(|x| x.rule == "A-01" && x.scope == "chapter:c1")
+        .unwrap_or_else(|| panic!("{:?}", rep.findings));
+    assert_eq!(a01.severity, nifelheim_quality::CheckSeverity::Error);
+    assert!(!rep.passed && rep.blocking >= 1);
+    // The report carries ids and numbers, never the text of the book.
+    let json = serde_json::to_string(&rep).unwrap();
+    assert!(!json.contains("Satz"));
+    assert!(rep.skipped.iter().any(|s| s.rules.contains(&"E-01".into())));
+
+    // The export refuses and names the findings.
+    let e = f
+        .core
+        .audiobook_export(f.project, &doc, export_request())
+        .await
+        .unwrap_err();
+    assert_eq!(e.code(), "check_blocked");
+    let CoreError::CheckBlocked(keys) = &e else {
+        panic!("{e:?}")
+    };
+    assert!(keys.contains(&"A-01@chapter:c1".to_owned()));
+
+    // An agent cannot release; a person can; the release is for this state of the book only.
+    let release = |actor: nifelheim_core::Actor, key: String, montage: MontageOptions| {
+        let (core, project, doc) = (&f.core, f.project, doc.clone());
+        async move {
+            core.audiobook_check_release(project, &doc, montage, &key, "Probe", &actor)
+                .await
+        }
+    };
+    let agent = release(
+        nifelheim_core::Actor::agent("mcp"),
+        "A-01@chapter:c1".into(),
+        MontageOptions::default(),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(agent.code(), "release_requires_human");
+    let bad_key = release(
+        nifelheim_core::Actor::human("t"),
+        "nonsense".into(),
+        MontageOptions::default(),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(bad_key.code(), "invalid_input");
+    let other_state = MontageOptions {
+        chapter_gap_ms: 7_777,
+    };
+    for key in keys {
+        release(nifelheim_core::Actor::human("t"), key.clone(), other_state)
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        f.core
+            .audiobook_export(f.project, &doc, export_request())
+            .await
+            .unwrap_err()
+            .code(),
+        "check_blocked",
+        "a release of another state does not count"
+    );
+    for key in keys {
+        release(
+            nifelheim_core::Actor::human("t"),
+            key.clone(),
+            MontageOptions::default(),
+        )
+        .await
+        .unwrap();
+    }
+    let rep = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &check_request(), None)
+        .await
+        .unwrap();
+    assert!(
+        rep.passed && rep.findings.iter().any(|x| x.released),
+        "{rep:?}"
+    );
+    f.core
+        .audiobook_export(f.project, &doc, export_request())
+        .await
+        .unwrap();
+    let releases = f.core.audiobook_check_releases(f.project).await.unwrap();
+    assert!(releases.len() >= keys.len() && releases.iter().all(|r| r.by == "human:t"));
+}
+
+#[tokio::test]
+async fn warnings_do_not_block_and_the_override_reason_covers_check_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let (f, doc) = checked_book(dir.path()).await;
+    let root = project_root(&f).await;
+    // A-01 only warns here; the other rules never block.
+    std::fs::write(
+        root.join("check-profile.json"),
+        r#"{"measure":{"min_scope_seconds":0.5},"rules":{"A-01":{"error":0.0,"warn":4.0}}}"#,
+    )
+    .unwrap();
+    let rep = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &check_request(), None)
+        .await
+        .unwrap();
+    assert!(rep.passed, "{:?}", rep.findings);
+    assert!(rep.findings.iter().any(|x| x.rule == "A-01"));
+    f.core
+        .audiobook_export(f.project, &doc, export_request())
+        .await
+        .unwrap();
+
+    // Errors again, now covered by the override reason, which is logged with them.
+    std::fs::write(root.join("check-profile.json"), SHORT_SCOPES).unwrap();
+    let req = ExportRequest {
+        override_reason: Some("Probeabzug".into()),
+        name: "override".into(),
+        ..export_request()
+    };
+    let rep = f.core.audiobook_export(f.project, &doc, req).await.unwrap();
+    assert!(
+        rep.overridden_checks
+            .contains(&"A-01@chapter:c1".to_owned())
+    );
+    assert_eq!(rep.override_reason.as_deref(), Some("Probeabzug"));
+}
+
+#[tokio::test]
+async fn a_profile_overlay_and_a_bad_profile_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let (f, doc) = checked_book(dir.path()).await;
+    let mut req = check_request();
+    req.overlays = vec![
+        SHORT_SCOPES.into(),
+        r#"{"rules":{"A-01":{"enabled":false}}}"#.into(),
+    ];
+    let rep = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &req, None)
+        .await
+        .unwrap();
+    assert!(rep.passed && !rep.findings.iter().any(|x| x.rule == "A-01"));
+    assert_eq!(rep.profile.sources, ["default", "file", "file"]);
+    // The genre of the request wins over the casting.
+    req.genre = Some(nifelheim_quality::Genre::Reading);
+    let rep = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &req, None)
+        .await
+        .unwrap();
+    assert_eq!(rep.profile.genre, nifelheim_quality::Genre::Reading);
+    // An unusable project profile is an error, not a silent default.
+    std::fs::write(
+        project_root(&f).await.join("check-profile.json"),
+        r#"{"rules":{"Z-99":{"source":"guess"}}}"#,
+    )
+    .unwrap();
+    let e = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &check_request(), None)
+        .await
+        .unwrap_err();
+    assert_eq!(e.code(), "profile_unknown_rule");
+    assert_eq!(
+        f.core
+            .audiobook_export(f.project, &doc, export_request())
+            .await
+            .unwrap_err()
+            .code(),
+        "profile_unknown_rule"
+    );
+}
+
+#[tokio::test]
+async fn the_transcript_comparison_of_finished_chapters_and_its_absence() {
+    let dir = tempfile::tempdir().unwrap();
+    let (f, doc) = checked_book(dir.path()).await;
+    // Without a recognizer the part is skipped with the reason, never passed.
+    let mut req = check_request();
+    req.asr_unavailable = Some("no whisper.cpp model installed".into());
+    let rep = f
+        .core
+        .audiobook_check::<NoAsr>(f.project, &doc, &req, None)
+        .await
+        .unwrap();
+    assert_eq!(rep.transcript.status, "skipped");
+    assert!(rep.skipped.iter().any(|s| s.rules.contains(&"Q-01".into())));
+
+    // With one: s1 is heard right (with a digit-free text), s2 loses words, s3 is not recognized.
+    let fake = NoAsr::new()
+        .with("s1.wav", "Der erste Satz des Buchs.")
+        .with("s2.wav", "Satz.")
+        .with("s4.wav", "Ein vierter Satz folgt hier.");
+    let rep = f
+        .core
+        .audiobook_check(f.project, &doc, &check_request(), Some(&fake))
+        .await
+        .unwrap();
+    assert_eq!(rep.transcript.status, "done");
+    assert_eq!((rep.transcript.checked, rep.transcript.failed), (3, 1));
+    let q: Vec<_> = rep
+        .findings
+        .iter()
+        .filter(|x| x.rule.starts_with("Q-"))
+        .map(|x| x.key())
+        .collect();
+    assert!(q.contains(&"Q-01@segment:s2".to_owned()), "{q:?}");
+    assert!(
+        !q.iter()
+            .any(|k| k.ends_with("segment:s1") || k.ends_with("segment:s4"))
+    );
+    assert!(!rep.passed);
+    assert!(
+        rep.skipped
+            .iter()
+            .any(|s| s.reason == "asr_failed" && s.scope.as_deref() == Some("segment:s3"))
+    );
+}
