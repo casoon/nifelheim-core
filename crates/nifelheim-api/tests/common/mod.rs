@@ -179,6 +179,7 @@ impl Env {
             min_macos: None,
             fixed_voices: Vec::new(),
             components: Vec::new(),
+            remote: None,
         };
         Self {
             dir,

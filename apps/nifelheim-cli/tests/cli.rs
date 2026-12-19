@@ -115,6 +115,7 @@ fn manifest(weights_sha: String) -> Manifest {
         min_macos: None,
         fixed_voices: Vec::new(),
         components: Vec::new(),
+        remote: None,
     }
 }
 

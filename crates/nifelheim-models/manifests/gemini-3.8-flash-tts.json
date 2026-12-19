@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "gemini-3.8-flash-tts",
+  "variant": "voice_design",
+  "quantization": "remote",
+  "display_name": "Gemini 3.8 Flash TTS (Google, external service)",
+  "source_repo": "google/gemini-3.8-flash-tts",
+  "revision": "34f48ac77a9a2b9b978a4f902f06224a434be551",
+  "files": [],
+  "size_bytes": null,
+  "license": {
+    "spdx": "LicenseRef-Gemini-API-Terms",
+    "notice": "Runs at Google's Gemini API under the Gemini API Terms of Service (provisional, not legal advice). Text sent for synthesis leaves the device; on the free tier Google may use it to improve its products, so use a paid tier for client texts. Voice provenance of the prebuilt voices is not documented. Prices (paid tier, checked 2026-12-19): audio output USD 9 per 1M tokens until 2026-12-31, USD 18 from 2027-01-01 (about 25 tokens per second of audio)."
+  },
+  "commercial_status": "conditional",
+  "languages": [
+    "de",
+    "en"
+  ],
+  "capabilities": [
+    "tts",
+    "voice_design",
+    "fixed_voice",
+    "style_prompt"
+  ],
+  "peak_ram_mb": 0,
+  "runtime": {
+    "name": "gemini-api",
+    "tested_version": "v1beta"
+  },
+  "min_macos": null,
+  "fixed_voices": [
+    {
+      "id": "charon",
+      "display_name": "Charon",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "male",
+      "default": true,
+      "provenance": "unknown"
+    },
+    {
+      "id": "orus",
+      "display_name": "Orus",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "male",
+      "provenance": "unknown"
+    },
+    {
+      "id": "algenib",
+      "display_name": "Algenib",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "male",
+      "provenance": "unknown"
+    },
+    {
+      "id": "fenrir",
+      "display_name": "Fenrir",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "male",
+      "provenance": "unknown"
+    },
+    {
+      "id": "iapetus",
+      "display_name": "Iapetus",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "male",
+      "provenance": "unknown"
+    },
+    {
+      "id": "puck",
+      "display_name": "Puck",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "male",
+      "provenance": "unknown"
+    },
+    {
+      "id": "kore",
+      "display_name": "Kore",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "female",
+      "provenance": "unknown"
+    },
+    {
+      "id": "zephyr",
+      "display_name": "Zephyr",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "female",
+      "provenance": "unknown"
+    },
+    {
+      "id": "sulafat",
+      "display_name": "Sulafat",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "female",
+      "provenance": "unknown"
+    },
+    {
+      "id": "gacrux",
+      "display_name": "Gacrux",
+      "languages": [
+        "de",
+        "en"
+      ],
+      "gender": "female",
+      "provenance": "unknown"
+    }
+  ],
+  "remote": {
+    "provider": "gemini",
+    "model": "gemini-3.8-flash-tts",
+    "api_version": "v1beta"
+  }
+}

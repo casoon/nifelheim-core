@@ -2,6 +2,8 @@
 
 After a model is installed, speech synthesis, preview, quality checks and export run without a network. There is no account and no telemetry.
 
+Remote models (manifest field `remote`, for example `gemini-3.8-flash-tts`) are the exception by design: they run at an external service, so every segment rendered with them is sent there over the network. They are used only when a job names them; see [MODELS.md](../MODELS.md#remote-models).
+
 ## What needs the network
 
 Only downloading a model, and only on explicit command:

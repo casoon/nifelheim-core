@@ -19,6 +19,7 @@ mod figuren_cmd;
 mod files;
 mod fmt;
 mod gateway_client;
+mod gemini;
 mod jobs_cmd;
 mod models_cmd;
 mod onml_cmd;

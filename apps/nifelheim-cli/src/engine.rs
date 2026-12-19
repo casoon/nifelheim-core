@@ -17,6 +17,8 @@ use nifelheim_engine::{
 };
 use nifelheim_models::{ModelCache, Registry};
 
+use crate::gemini::GeminiEngine;
+
 use crate::error::CliError;
 
 /// Directory of the worker project; overrides every other location.
@@ -109,17 +111,31 @@ impl WavMockEngine {
     }
 }
 
-/// Either engine behind one type, so the core can be opened for both.
+/// Either engine behind one type, so the core can be opened for both. Next to the worker
+/// runs the engine for remote models (Gemini); requests for its models go there, everything
+/// else to the worker.
 pub enum AnyEngine {
     Mock(Box<WavMockEngine>),
-    Worker(Arc<ProcessEngine>),
+    Worker(Arc<ProcessEngine>, Option<Arc<GeminiEngine>>),
 }
 
 impl AnyEngine {
+    /// The worker engine with the remote engine of the catalogue next to it.
+    pub fn with_worker(worker: Arc<ProcessEngine>, data_dir: &Path, registry: &Registry) -> Self {
+        Self::Worker(worker, GeminiEngine::new(data_dir, registry).map(Arc::new))
+    }
+
     pub fn worker(&self) -> Option<&Arc<ProcessEngine>> {
         match self {
-            Self::Worker(w) => Some(w),
+            Self::Worker(w, _) => Some(w),
             Self::Mock(_) => None,
+        }
+    }
+
+    fn remote_for(&self, model: &ModelRef) -> Option<&Arc<GeminiEngine>> {
+        match self {
+            Self::Worker(_, Some(g)) if g.serves(model) => Some(g),
+            _ => None,
         }
     }
 }
@@ -128,21 +144,28 @@ impl Engine for AnyEngine {
     fn capabilities(&self) -> CapabilityMatrix {
         match self {
             Self::Mock(e) => e.inner.capabilities(),
-            Self::Worker(e) => e.capabilities(),
+            Self::Worker(e, None) => e.capabilities(),
+            Self::Worker(e, Some(g)) => g.extend(e.capabilities()),
         }
     }
 
     async fn load(&self, model: &ModelRef) -> Result<(), EngineError> {
+        if let Some(g) = self.remote_for(model) {
+            return g.load(model).await;
+        }
         match self {
             Self::Mock(e) => e.inner.load(model).await,
-            Self::Worker(e) => e.load(model).await,
+            Self::Worker(e, _) => e.load(model).await,
         }
     }
 
     async fn unload(&self, model: &ModelRef) -> Result<(), EngineError> {
+        if let Some(g) = self.remote_for(model) {
+            return g.unload(model).await;
+        }
         match self {
             Self::Mock(e) => e.inner.unload(model).await,
-            Self::Worker(e) => e.unload(model).await,
+            Self::Worker(e, _) => e.unload(model).await,
         }
     }
 
@@ -152,23 +175,26 @@ impl Engine for AnyEngine {
         cancel: CancellationToken,
         progress: ProgressSender,
     ) -> Result<GenerateOutput, EngineError> {
+        if let Some(g) = self.remote_for(&request.model) {
+            return g.generate(request, cancel, progress).await;
+        }
         match self {
             Self::Mock(e) => e.generate(request, cancel, progress).await,
-            Self::Worker(e) => e.generate(request, cancel, progress).await,
+            Self::Worker(e, _) => e.generate(request, cancel, progress).await,
         }
     }
 
     async fn cancel(&self, job: JobId) -> Result<(), EngineError> {
         match self {
             Self::Mock(e) => e.inner.cancel(job).await,
-            Self::Worker(e) => e.cancel(job).await,
+            Self::Worker(e, _) => e.cancel(job).await,
         }
     }
 
     async fn health(&self) -> Result<HealthReport, EngineError> {
         match self {
             Self::Mock(e) => e.inner.health().await,
-            Self::Worker(e) => e.health().await,
+            Self::Worker(e, _) => e.health().await,
         }
     }
 }

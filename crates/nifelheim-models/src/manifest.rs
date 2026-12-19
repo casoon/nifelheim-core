@@ -118,6 +118,22 @@ pub struct RuntimeRequirement {
     pub tested_version: String,
 }
 
+/// External service a remote model runs at (no files on this machine). Text sent to it leaves
+/// the device, so the engine requires the user's consent for this provider first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemoteModel {
+    /// Provider id, one of [`REMOTE_PROVIDERS`].
+    pub provider: String,
+    /// Model name at the provider, e.g. `gemini-3.8-flash-tts`.
+    pub model: String,
+    /// API version the request format was written against, e.g. `v1beta`.
+    pub api_version: String,
+}
+
+/// Providers the CLI has an engine for.
+pub const REMOTE_PROVIDERS: &[&str] = &["gemini"];
+
 /// Versioned model manifest (JSON).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -152,6 +168,10 @@ pub struct Manifest {
     /// Files from further repositories, each under its own `mount` directory.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub components: Vec<Component>,
+    /// Set for a model that runs at an external service: then `files` and `components` are
+    /// empty and nothing is downloaded or verified on this machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote: Option<RemoteModel>,
 }
 
 impl Manifest {
@@ -205,6 +225,11 @@ impl Manifest {
         main.chain(parts).collect()
     }
 
+    /// Whether the model runs at an external service.
+    pub fn is_remote(&self) -> bool {
+        self.remote.is_some()
+    }
+
     /// Whether every file has a known size and SHA-256.
     pub fn is_fully_verifiable(&self) -> bool {
         self.sources()
@@ -233,7 +258,17 @@ impl Manifest {
         if self.revision.len() != 40 || !is_lower_hex(&self.revision) {
             return Err(bad("revision must be a 40-hex commit"));
         }
-        if self.files.is_empty() {
+        if let Some(r) = &self.remote {
+            if !self.files.is_empty() || !self.components.is_empty() {
+                return Err(bad("remote model with files"));
+            }
+            if !REMOTE_PROVIDERS.contains(&r.provider.as_str())
+                || r.model.trim().is_empty()
+                || r.api_version.trim().is_empty()
+            {
+                return Err(bad("remote provider, model or api version"));
+            }
+        } else if self.files.is_empty() {
             return Err(bad("no files"));
         }
         for c in &self.components {
@@ -306,7 +341,7 @@ impl Manifest {
         if self.fixed_voices.iter().filter(|v| v.default).count() > 1 {
             return Err(bad("more than one default fixed voice"));
         }
-        if self.peak_ram_mb == 0 {
+        if self.peak_ram_mb == 0 && self.remote.is_none() {
             return Err(bad("peak_ram_mb"));
         }
         if self.runtime.name.trim().is_empty() {

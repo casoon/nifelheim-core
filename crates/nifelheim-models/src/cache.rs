@@ -67,6 +67,9 @@ impl ModelCache {
         mut progress: impl FnMut(&str, Progress),
     ) -> Result<PathBuf, ModelError> {
         m.validate()?;
+        if m.is_remote() {
+            return Ok(self.model_dir(m));
+        }
         let sources = m.sources();
         if let Some(s) = sources.iter().find(|s| s.file.sha256.is_none()) {
             return Err(ModelError::UnverifiableFile {
@@ -155,6 +158,9 @@ impl ModelCache {
     /// Reuse a local full verification only while its manifest and file identities match.
     pub async fn check_for_start(&self, m: &Manifest) -> Result<(), ModelError> {
         m.validate()?;
+        if m.is_remote() {
+            return Ok(());
+        }
         let hash = format!("{:x}", Sha256::digest(serde_json::to_vec(m)?));
         if let Ok(bytes) = fs::read(self.receipt_path(m)).await
             && let Ok(receipt) = serde_json::from_slice::<Receipt>(&bytes)
@@ -169,6 +175,9 @@ impl ModelCache {
     /// Re-hash all payloads before atomically recording their verified metadata.
     pub async fn verify(&self, m: &Manifest) -> Result<(), ModelError> {
         m.validate()?;
+        if m.is_remote() {
+            return Ok(());
+        }
         let files = self.stamps(m).await?;
         for s in &m.sources() {
             let path = s.local.as_str().to_string();

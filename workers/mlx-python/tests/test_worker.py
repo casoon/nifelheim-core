@@ -773,3 +773,8 @@ def test_ming3_rejects_unknown_styles(h):
     out = ming_run(h, lambda m: gen(new_job(), "Hallo.", model=m, style="mumbled"))
     assert errors(out) == [(10, "invalid_input", "invalid_style")]
     assert not h.model.calls
+
+
+def test_remote_models_are_not_announced():
+    keys = load_entries(DEFAULT_MANIFEST_DIR)
+    assert ("google/gemini-3.8-flash-tts", "voice_design") not in keys
