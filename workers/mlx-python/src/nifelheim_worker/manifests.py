@@ -42,10 +42,16 @@ def manifest_dir(explicit: str | None = None) -> Path:
 
 
 def load_entries(directory: Path) -> dict[tuple[str, str], ModelEntry]:
-    """Entries keyed by (source_repo, variant), matching the protocol's `ModelRef`."""
+    """Entries keyed by (source_repo, variant), matching the protocol's `ModelRef`.
+
+    Remote models (manifest field `remote`) run at an external service, not in this worker,
+    so they are skipped.
+    """
     entries: dict[tuple[str, str], ModelEntry] = {}
     for path in sorted(directory.glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
+        if data.get("remote"):
+            continue
         entry = ModelEntry(
             source_repo=data["source_repo"],
             variant=data["variant"],
