@@ -1,6 +1,6 @@
 use crate::{error::ModelError, manifest::Manifest};
 
-const BUILTIN: [&str; 8] = [
+const BUILTIN: [&str; 9] = [
     include_str!("../manifests/voxcpm2-8bit.json"),
     include_str!("../manifests/voxcpm2-bf16.json"),
     include_str!("../manifests/qwen3-tts-1.7b-base-8bit.json"),
@@ -8,6 +8,7 @@ const BUILTIN: [&str; 8] = [
     include_str!("../manifests/qwen3-tts-1.7b-customvoice-bf16.json"),
     include_str!("../manifests/fish-audio-drama-3-4bit.json"),
     include_str!("../manifests/fun-cosyvoice3-0.5b-fp16.json"),
+    include_str!("../manifests/ming-3.0-tts-0.5b-bf16.json"),
     include_str!("../manifests/whisper-large-v3-turbo.json"),
 ];
 
@@ -59,7 +60,7 @@ mod tests {
     #[test]
     fn builtin_catalog() {
         let r = Registry::builtin();
-        assert_eq!(r.list().len(), 8);
+        assert_eq!(r.list().len(), 9);
         let peaks: Vec<_> = r
             .list()
             .iter()
@@ -75,6 +76,7 @@ mod tests {
                 ("qwen3-tts-1.7b-customvoice-bf16", 8900),
                 ("fish-audio-drama-3-4bit", 26402),
                 ("fun-cosyvoice3-0.5b-fp16", 4606),
+                ("ming-3.0-tts-0.5b-bf16", 3475),
                 ("whisper-large-v3-turbo", 2000),
             ]
         );
@@ -179,6 +181,31 @@ mod tests {
             .collect();
         assert!(local.contains(&"speech_tokenizer/model.safetensors".to_owned()));
         assert_eq!(local.len(), 6);
+    }
+
+    #[test]
+    fn ming3_manifest_is_an_mit_model_with_voice_design_and_style() {
+        use crate::manifest::CommercialStatus;
+        use nifelheim_domain::Capability;
+        let r = Registry::builtin();
+        let m = r.get("ming-3.0-tts-0.5b-bf16").unwrap();
+        assert_eq!(m.source_repo, "mlx-community/Ming-3.0-tts-0.5B-bf16");
+        assert_eq!(m.revision, "283b3c342c6fb69a7a87832c97f9799567efe05d");
+        assert_eq!(m.license.spdx, "MIT");
+        assert_eq!(m.commercial_status, CommercialStatus::Allowed);
+        assert_eq!(
+            m.capabilities,
+            [
+                Capability::Tts,
+                Capability::VoiceCloning,
+                Capability::VoiceDesign,
+                Capability::StylePrompt
+            ]
+        );
+        // The speaker encoder and the licence text are verified like the weights.
+        for path in ["campplus.safetensors", "LICENSE"] {
+            assert!(m.files.iter().any(|f| f.path.as_str() == path));
+        }
     }
 
     /// Speakers of the pinned CustomVoice snapshot (`talker_config.spk_id` of its config.json).

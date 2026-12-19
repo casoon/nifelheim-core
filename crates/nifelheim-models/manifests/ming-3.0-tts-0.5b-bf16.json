@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "id": "ming-3.0-tts-0.5b-bf16",
+  "variant": "base",
+  "quantization": "bf16",
+  "display_name": "Ming-3.0-tts 0.5B (BF16)",
+  "source_repo": "mlx-community/Ming-3.0-tts-0.5B-bf16",
+  "revision": "283b3c342c6fb69a7a87832c97f9799567efe05d",
+  "files": [
+    {
+      "path": "model.safetensors",
+      "size_bytes": 2959055287,
+      "sha256": "16a7086c992a6eab7d855df90c9c2edbb0f4f3a702b3cd697f6011e198d0c8b4"
+    },
+    {
+      "path": "campplus.safetensors",
+      "size_bytes": 27699096,
+      "sha256": "a479586bd8f8f96cdb414eaa2fa07c6cd54d6d1636562e2d75a0211cb3b0a6fd"
+    },
+    {
+      "path": "model.safetensors.index.json",
+      "size_bytes": 96296,
+      "sha256": "b229302f1ce86b91adcf5491bfdaee1ff0559a518b0cf3766d8d6f241eb64bf8"
+    },
+    {
+      "path": "config.json",
+      "size_bytes": 5882,
+      "sha256": "6205fe41f5f7591e2f0d666b20464a79a983097f67e91341bfad159edca1d33e"
+    },
+    {
+      "path": "configuration.json",
+      "size_bytes": 51,
+      "sha256": "6720b8448f6ad5b4631689a60857bdeb238053a37f6cc6a5936eb50c2a3b9296"
+    },
+    {
+      "path": "tokenizer.json",
+      "size_bytes": 11431389,
+      "sha256": "87d54ca3b44ea2f822ba39a0a45cb1b61644bd6606d9d3536dea75367bffb06d"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size_bytes": 16260,
+      "sha256": "12d6162c815edef24f8606e65b60d43fe0d92b0a4e150a0db8fa01c523aaf36a"
+    },
+    {
+      "path": "vocab.json",
+      "size_bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    },
+    {
+      "path": "merges.txt",
+      "size_bytes": 1671853,
+      "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+    },
+    {
+      "path": "added_tokens.json",
+      "size_bytes": 1785,
+      "sha256": "34394b1e16d7da2db16618bd43a0f970902ade0075480bcd812fe62d559ec319"
+    },
+    {
+      "path": "special_tokens_map.json",
+      "size_bytes": 2726,
+      "sha256": "2c2ec51b9da5db654ac20de8310350d0c9c1a65918ae0181b80dacd2919b4fc3"
+    },
+    {
+      "path": "LICENSE",
+      "size_bytes": 1067,
+      "sha256": "2872f1918dfc04fdeb7f5d66d8d1b773594c9375e7c8f7bda39780bb97ad4fba"
+    }
+  ],
+  "size_bytes": null,
+  "license": {
+    "spdx": "MIT",
+    "notice": "MIT per the model cards of inclusionAI/Ming-3.0-tts-0.5B (revision ffd36ab5764c39c7e5565dfed66a3aeeced58ab9) and of the mlx-community conversion, Copyright (c) 2025 inclusionAI; the licence text ships as LICENSE in the snapshot (provisional, not legal advice). The inclusionAI card asks not to use voice cloning to impersonate a real person without consent. Training data provenance and voice rights are not covered."
+  },
+  "commercial_status": "allowed",
+  "languages": [
+    "de"
+  ],
+  "capabilities": [
+    "tts",
+    "voice_cloning",
+    "voice_design",
+    "style_prompt"
+  ],
+  "peak_ram_mb": 3475,
+  "runtime": {
+    "name": "mlx-audio",
+    "tested_version": "0.6.10"
+  },
+  "min_macos": null
+}

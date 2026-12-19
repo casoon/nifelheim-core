@@ -8,10 +8,13 @@ These models are approved for producing audiobooks, audio dramas and videos with
 | [VoxCPM2 BF16](https://huggingface.co/openbmb/VoxCPM2) | Apache 2.0 | Allowed | Officially supported |
 | [Fish Audio Drama 3](https://huggingface.co/mlx-community/fish-audio-drama-3-4bit) | Fish Audio Community License | [Conditionally allowed](#fish-audio-drama-3-conditionally-allowed) | Supported |
 | [Fun-CosyVoice 3 0.5B](https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512) | Apache 2.0 | Allowed | Supported |
+| [Ming-3.0-tts 0.5B](https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B) | MIT | Allowed | Supported |
 
 Every model in the catalogue has a manifest in `crates/nifelheim-models/manifests` with a pinned revision and SHA-256 checksums for all files. Fish Audio Drama 3 is `fish-audio-drama-3-4bit`; its manifest carries `commercial_status: "conditional"` and states the conditions in `license.notice`.
 
 Fun-CosyVoice 3 is `fun-cosyvoice3-0.5b-fp16`, the mlx-community conversion `mlx-community/Fun-CosyVoice3-0.5B-2512-fp16`. Apache 2.0 is stated on the model card of the base model `FunAudioLLM/Fun-CosyVoice3-0.5B-2512` (revision `29e01c4e8d000f4bcd70751be16fa94bf3d85a18`, checked 2026-12-16). The mlx-community card names no licence, and neither does the card of its speech tokenizer `mlx-community/S3TokenizerV3`, which the manifest installs as the component `speech_tokenizer/`; both are treated as conversions under the base licence. The model speaks only with a cloned voice (reference recording with transcript) and takes ONML styles as a delivery instruction.
+
+Ming-3.0-tts 0.5B is `ming-3.0-tts-0.5b-bf16`, the mlx-community conversion `mlx-community/Ming-3.0-tts-0.5B-bf16` of `inclusionAI/Ming-3.0-tts-0.5B` (revision `ffd36ab5764c39c7e5565dfed66a3aeeced58ab9`, checked 2026-12-19). Both repositories state MIT; the conversion ships the licence text. mlx-audio runs it as `bailingmm`. The worker always sets German, since the model speaks English without a language code. It clones from a reference recording (a transcript is optional), takes a voice description, and takes ONML styles as a delivery instruction.
 
 Speech recognition for the transcript comparison uses `whisper-large-v3-turbo` ([ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp), OpenAI Whisper weights, MIT). It produces no speech.
 
@@ -49,8 +52,8 @@ Word error rate (WER), lower is better. Source: Open TTS Leaderboard, version 1.
 | 1 | OmniVoice | 1.52 % | not reviewed |
 | 2 | Audio8 Realistic Air | 1.62 % | not reviewed |
 | 3 | Qwen3-TTS 1.7B Base | 1.78 % | approved |
-| 4 | Ming 3.0 TTS | 1.87 % | not reviewed |
-| 5 | Higgs TTS 3 | 2.43 % | not reviewed |
+| 4 | Ming 3.0 TTS | 1.87 % | approved (0.5B) |
+| 5 | Higgs TTS 3 | 2.43 % | not in the catalogue: [licence](#reviewed-not-in-the-catalogue) |
 | 6 | Fish Audio Drama 3 | 2.44 % | approved, [conditional](#fish-audio-drama-3-conditionally-allowed) |
 | 7 | ZONOS3-Mini | 2.61 % | not reviewed |
 | 8 | VoxCPM2 | 2.95 % | approved |
@@ -59,6 +62,7 @@ WER only measures how intelligible and faithful to the text the speech is, not s
 
 ## Reviewed, not in the catalogue
 
+- **Higgs TTS 3 4B** ([bosonai/higgs-tts-3-4b](https://huggingface.co/bosonai/higgs-tts-3-4b), revision `239f63fb7b02b1aa085f98d9efae5e35cc5523e8`, reviewed 2026-12-19): mlx-audio 0.6.10 can run it, but the *Boson Higgs TTS 3 Research and Non-Commercial License* requires a separate written commercial licence for "embedding or integrating the Higgs Materials in a product, application, or service made available to third parties" (section II-A c iii), even though its Creator Use Grant lets creators publish monetised podcasts, videos and audiobooks with credit to Boson AI. Not added until Boson confirms that a catalogue entry is covered.
 - **MOSS-TTS 1.5** ([OpenMOSS-Team/MOSS-TTS-v1.5](https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5), Apache 2.0, German listed on the model card, revision `e67c3af90c539c7cd018ea9d11563b93126a5423`, reviewed 2026-12-15): not added. mlx-audio 0.6.10 can run it, but there is no MLX checkpoint of this model. The official repository holds the unconverted 8B weights, and the audio tokenizer is fetched from a separate repository at run time, which does not fit Nifelheim's pinned, offline model loading. `mlx-community/MOSS-TTS-8B-8bit` is the earlier MOSS-TTS 1.0 (March 2026), and `mlx-community/MOSS-TTS-Local-Transformer-v1.5-*` is a different model variant. Revisit when an MLX checkpoint of MOSS-TTS 1.5 exists.
 
 ## Maintenance
@@ -69,7 +73,7 @@ Keep this file current. Record date, source and version with every change:
 - New model in the approved list: check the licence of the weights on the model card, add a manifest (revision and checksums from the Hugging Face tree API), extend [NOTICE](NOTICE).
 - Licence change (for example a new version of the Fish Audio Community License): compare the section "conditionally allowed" with the licence text again and update `license.notice` in the manifest.
 
-Last updated: 2026-12-16.
+Last updated: 2026-12-19.
 
 ## Open points
 

@@ -19,7 +19,12 @@ from typing import IO, Any
 import numpy as np
 
 from . import MIN_PROTOCOL_VERSION, PROTOCOL_VERSION, WORKER_NAME
-from .backend import REFERENCE_AUDIO_REQUIRED, REFERENCE_TEXT_REQUIRED, STYLE_BACKENDS
+from .backend import (
+    BASE_OPTIONS,
+    REFERENCE_AUDIO_REQUIRED,
+    REFERENCE_TEXT_REQUIRED,
+    STYLE_BACKENDS,
+)
 from .errors import (
     CANCELLED,
     INVALID_INPUT,
@@ -256,7 +261,7 @@ class Worker:
         entry = self.entry_for(key)
         if capability not in entry.capabilities:
             raise WorkerError(UNSUPPORTED_CAPABILITY, "capability_not_supported")
-        kwargs = self.voice_options(entry, request)
+        kwargs = {**BASE_OPTIONS.get(entry.source_repo, {}), **self.voice_options(entry, request)}
         apply_style = self.style_backend(entry, request)
         model = self.models.get(key)
         if model is None:
@@ -281,6 +286,9 @@ class Worker:
             if apply_style is not None:
                 chunk, extra = apply_style(chunk)
                 options = {**kwargs, **extra}
+                if "instruct" in kwargs and "instruct" in extra:
+                    # A voice design prompt and a delivery direction share one field.
+                    options["instruct"] = f"{kwargs['instruct']} {extra['instruct']}"
             for result in model.generate(text=chunk, **options):
                 audio.append(np.asarray(result.audio, dtype="float32").reshape(-1))
                 sample_rate = int(result.sample_rate)

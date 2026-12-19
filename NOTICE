@@ -46,6 +46,7 @@ The models are not distributed with the source code; the user installs them
   fish-audio-drama-3-4bit          fish-audio-drama-3-4bit                             2b0c8028998533972e77359cce56b8bf1c5d6d4a
   fun-cosyvoice3-0.5b-fp16         Fun-CosyVoice3-0.5B-2512-fp16                       18ccb7fbd7246e8cd3420d02f5dd28595cc0fcd9
     component speech_tokenizer/    S3TokenizerV3                                       b143914b3e912278104824da706edc9c2d317c4e
+  ming-3.0-tts-0.5b-bf16           Ming-3.0-tts-0.5B-bf16 (MIT)                        283b3c342c6fb69a7a87832c97f9799567efe05d
   whisper-large-v3-turbo           ggerganov/whisper.cpp: ggml-large-v3-turbo.bin (MIT)  5359861c739e955e79d9a303bcbc70fb988958b1
 
 Origin checkpoints (according to research of 2026-12-10, a snapshot):
@@ -54,6 +55,7 @@ Origin checkpoints (according to research of 2026-12-10, a snapshot):
   Qwen/Qwen3-TTS-12Hz-1.7B-Base          fd4b254389122332181a7c3db7f27e918eec64e3   Apache-2.0
   Qwen/Qwen3-TTS-Tokenizer-12Hz          7dd38ad4e9bad454aae9cd937d0cd577604fe229   Apache-2.0
   FunAudioLLM/Fun-CosyVoice3-0.5B-2512   29e01c4e8d000f4bcd70751be16fa94bf3d85a18   Apache-2.0 (2026-12-16)
+  inclusionAI/Ming-3.0-tts-0.5B          ffd36ab5764c39c7e5565dfed66a3aeeced58ab9   MIT, Copyright (c) 2025 inclusionAI (2026-12-19)
   Origin revision of Qwen3-TTS 1.7B CustomVoice: not determined
 
 Tokenizers: the Qwen3 conversions contain the tokenizer files (speech_tokenizer/, vocab.json, merges.txt)
@@ -68,6 +70,8 @@ repositories contain no LICENSE file; the Apache-2.0 text comes from the GitHub 
 (OpenBMB/VoxCPM, QwenLM/Qwen3-TTS, FunAudioLLM/CosyVoice), which have no NOTICE file. The mlx-community
 cards of Fun-CosyVoice3-0.5B-2512-fp16 and S3TokenizerV3 name no licence; both are treated as conversions
 under the Apache-2.0 of the base model.
+The mlx-community conversion of Ming-3.0-tts 0.5B ships the MIT licence text of inclusionAI as LICENSE;
+the model card of inclusionAI asks not to use voice cloning to impersonate a real person without consent.
 
 Fish Audio Drama 3 is not Apache-2.0: it is licensed under the Fish Audio Community License 1.0,
 whose LICENSE and NOTICE files are part of the installed snapshot. Its conditions (revenue limit,

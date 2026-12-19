@@ -7,20 +7,24 @@ import os
 from pathlib import Path
 from typing import Any
 
-from . import cosyvoice, drama3
+from . import cosyvoice, drama3, ming3
 from .errors import WORKER_FAILURE, WorkerError
 from .manifests import ModelEntry
 
 # Models that take a delivery direction (ONML standard style plus intensity) and turn it into
 # their own form: `source_repo` -> (text, style, intensity) -> (text, extra generate options).
-# Drama 3 puts a cue into the text, CosyVoice 3 an instruction into its prompt.
+# Drama 3 puts a cue into the text, CosyVoice 3 an instruction into its prompt, Ming-3.0 an
+# `instruct` option.
 STYLE_BACKENDS = {
     drama3.SOURCE_REPO: lambda text, style, intensity: (
         drama3.apply_style(text, style, intensity),
         {},
     ),
     cosyvoice.SOURCE_REPO: cosyvoice.apply_style,
+    ming3.SOURCE_REPO: ming3.apply_style,
 }
+# Generate options a model always needs: `source_repo` -> options (voice options override them).
+BASE_OPTIONS = {ming3.SOURCE_REPO: ming3.BASE_OPTIONS}
 # Models that refuse a reference recording without its transcript.
 REFERENCE_TEXT_REQUIRED = frozenset({drama3.SOURCE_REPO, cosyvoice.SOURCE_REPO})
 # Models that speak only with a cloned voice (no default voice of their own).

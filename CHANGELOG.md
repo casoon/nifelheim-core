@@ -32,6 +32,7 @@ All notable changes to nifelheim-core (formerly ordliva-core) are listed here. n
 
 ### Added
 
+- **Models:** catalogue entry `ming-3.0-tts-0.5b-bf16` (Ming-3.0-tts 0.5B, MIT) for German speech with cloning, voice design and ONML styles; the worker always sets German and passes a style as a delivery instruction. Details: [MODELS.md](MODELS.md).
 - **Models:** catalogue entry `whisper-large-v3-turbo` (whisper.cpp ggml file, MIT, capability `asr`) with pinned revision and SHA-256; `models install` and `models verify` handle it like the speech models.
 - **Check:** `nifelheim check book|onml|audio` measures a book, an ONML file or a WAV against a check profile: ONML rules, pause, tempo, dynamics, level, melody and pace rules over the audio, and with `--asr` every segment against its text. Reports carry rule ids and numbers, never text; voice distance is reported as skipped. Details: [docs/check.md](docs/check.md).
 - **Check:** thresholds are one versioned profile file with provenance per value and sections for `reading` and `drama`, overridden by `<project>/check-profile.json` and `--profile`.

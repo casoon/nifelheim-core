@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 from conftest import CV_MODEL, MODEL, gen, hello, new_job
 
-from nifelheim_worker import cosyvoice, drama3
+from nifelheim_worker import cosyvoice, drama3, ming3
 from nifelheim_worker.manifests import DEFAULT_MANIFEST_DIR, ModelEntry, load_entries
 from nifelheim_worker.paths import UnsafePathError, validate_safe_path
 from nifelheim_worker.worker import split_text
@@ -29,7 +29,7 @@ def test_handshake_announces_capabilities_from_manifests(h):
     entries = {
         (e["model_id"], e["variant"]): e["capabilities"] for e in reply["capabilities"]["entries"]
     }
-    assert len(entries) == 7
+    assert len(entries) == 9
     assert entries[("mlx-community/VoxCPM2-8bit", "base")] == [
         "tts",
         "voice_cloning",
@@ -41,6 +41,12 @@ def test_handshake_announces_capabilities_from_manifests(h):
     ]
     assert entries[(drama3.SOURCE_REPO, "base")] == ["tts", "voice_cloning", "style_prompt"]
     assert entries[(cosyvoice.SOURCE_REPO, "base")] == ["tts", "voice_cloning", "style_prompt"]
+    assert entries[(ming3.SOURCE_REPO, "base")] == [
+        "tts",
+        "voice_cloning",
+        "voice_design",
+        "style_prompt",
+    ]
 
 
 def test_cosyvoice3_manifest_names_its_speech_tokenizer_component():
@@ -703,3 +709,67 @@ def test_cosyvoice3_trim_silence_cuts_quiet_edges():
     silence = np.zeros(rate // 2, dtype="float32")
     trimmed = cosyvoice.trim_silence(np.concatenate([silence, tone, silence]))
     assert rate <= len(trimmed) < rate + rate // 10
+
+
+def ming_run(h, *messages):
+    entry = ModelEntry(
+        ming3.SOURCE_REPO, "base", "r1", ("tts", "voice_cloning", "voice_design", "style_prompt")
+    )
+    h.worker.entries[(ming3.SOURCE_REPO, "base")] = entry
+    model = {"id": ming3.SOURCE_REPO, "variant": "base", "revision": "r1"}
+    (h.base / "reference.wav").touch()
+    load = {"type": "load", "id": 1, "model": model}
+    return h.run(hello(5), load, *[m(model) for m in messages])
+
+
+def test_ming3_always_speaks_german(h):
+    long_text = " ".join(f"Satz Nummer {i} steht hier." for i in range(30))
+    out = ming_run(h, lambda m: gen(new_job(), long_text, model=m))
+    assert not errors(out)
+    assert len(h.model.calls) > 1
+    assert all(c["lang_code"] == "de" for c in h.model.calls)
+    assert all("instruct" not in c for c in h.model.calls)
+
+
+def test_ming3_style_becomes_an_instruct_option_not_text(h):
+    out = ming_run(h, lambda m: gen(new_job(), "Hallo.", model=m, style="whispered"))
+    assert not errors(out)
+    call = h.model.calls[0]
+    assert call["text"] == "Hallo."
+    assert call["instruct"] == cosyvoice.STYLE_INSTRUCTIONS["whispered"]
+    assert call["lang_code"] == "de"
+
+
+def test_ming3_joins_voice_design_and_style_in_one_instruct(h):
+    out = ming_run(
+        h,
+        lambda m: gen(
+            new_job(),
+            "Hallo.",
+            model=m,
+            capability="voice_design",
+            voice_design_prompt="Ruhige, tiefe Frauenstimme.",
+            style="friendly",
+            style_intensity=0.9,
+        ),
+    )
+    assert not errors(out)
+    expected = cosyvoice.instruction_for("friendly", 0.9)
+    assert h.model.calls[0]["instruct"] == f"Ruhige, tiefe Frauenstimme. {expected}"
+
+
+def test_ming3_clones_without_a_transcript(h):
+    out = ming_run(
+        h, lambda m: gen(new_job(), "Hallo.", model=m, reference_audio_path="reference.wav")
+    )
+    assert not errors(out)
+    call = h.model.calls[0]
+    assert call["ref_audio"] == str((h.base / "reference.wav").resolve())
+    assert "ref_text" not in call
+    assert call["lang_code"] == "de"
+
+
+def test_ming3_rejects_unknown_styles(h):
+    out = ming_run(h, lambda m: gen(new_job(), "Hallo.", model=m, style="mumbled"))
+    assert errors(out) == [(10, "invalid_input", "invalid_style")]
+    assert not h.model.calls

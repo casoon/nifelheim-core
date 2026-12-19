@@ -56,6 +56,7 @@ const FILES: &[(&str, &str)] = &[
     worker_file!("src/nifelheim_worker/drama3.py"),
     worker_file!("src/nifelheim_worker/errors.py"),
     worker_file!("src/nifelheim_worker/manifests.py"),
+    worker_file!("src/nifelheim_worker/ming3.py"),
     worker_file!("src/nifelheim_worker/paths.py"),
     worker_file!("src/nifelheim_worker/worker.py"),
 ];
